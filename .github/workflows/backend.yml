@@ -63,7 +63,7 @@ jobs:
         if: failure()
         working-directory: backend
         run: |
-          DB_CONNECTION=sqlite DB_DATABASE=:memory: vendor/bin/phpunit --no-coverage --log-junit test-results.xml || true
+          DB_CONNECTION=sqlite DB_DATABASE=database/database.sqlite vendor/bin/phpunit --no-coverage --log-junit test-results.xml || true
           node -e 'const fs=require("fs");let s="";try{s=fs.readFileSync("test-results.xml","utf8")}catch(e){process.exit(0)};const re=/<testcase[^>]*classname="([^"]+)"[^>]*name="([^"]+)"[^>]*>(?:(?!<\/testcase>).)*?<failure/gs;let m,c=0;while((m=re.exec(s))&&c<20){console.log("::error::"+m[1]+"::"+m[2]);c++;}'
 
       - name: Upload PHPUnit JUnit artifact
