@@ -84,14 +84,14 @@ smart-waste-collection/
 
 | Requirement | Minimum version | Notes |
 |-------------|----------------|-------|
-| PHP | 8.3 | Required by Laravel 13 |
+| PHP | 8.4 | Laravel 13 with Symfony 8.1 dependencies requires PHP ≥ 8.4.1 |
 | PHP `zip` extension | Enabled | Required for the admin XLSX analytics export |
 | PHP `gd` and `exif` extensions | Enabled | Required for safe report-photo decoding, orientation handling, and metadata-stripping re-encoding |
 | Composer | 2.x | Dependency manager |
 | MySQL | 8.0 | Primary database |
 | Node.js | 20.x | Only needed if editing frontend assets |
 
-> **Windows users**: The easiest way to get PHP 8.3+ and Composer is [Laravel Herd](https://herd.laravel.com/windows).  
+| Windows users: The easiest way to get PHP 8.4+ and Composer is [Laravel Herd](https://herd.laravel.com/windows).  
 > **Linux/macOS**: Use `brew install php` or the official `php.new` installer.
 
 ## CI and operations
