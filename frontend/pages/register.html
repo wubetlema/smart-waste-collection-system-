@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; base-uri 'self'; form-action 'self'; script-src 'self' 'sha256-a7cUWoPg1aYU68cwvn8ATHqbOv0zddRE/AYbrgcoTXM=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self'; object-src 'none'; frame-ancestors 'none'" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register – SmartWaste Kombolcha</title>
+  <link rel="stylesheet" href="../vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="../vendor/fontawesome/css/all.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card" style="max-width:540px;">
+
+      <div class="text-center mb-4">
+        <div class="auth-logo mb-2"><i class="fa-solid fa-recycle"></i></div>
+        <h4 class="fw-bold" data-i18n="register.heading">Create Account</h4>
+        <p class="text-muted small" data-i18n="register.subheading">
+          Register as a citizen of Kombolcha.
+          Collector accounts are created by the administrator.
+        </p>
+      </div>
+
+      <div id="registerAlert" class="alert d-none" role="alert" aria-live="assertive"></div>
+
+      <form id="registerForm" novalidate>
+        <div class="row g-3">
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold" for="firstName" data-i18n="register.first_name">First Name</label>
+            <input type="text" id="firstName" class="form-control" placeholder="Abebe" required maxlength="100"
+              data-i18n-placeholder="register.first_name_placeholder" autocomplete="given-name" />
+            <div class="invalid-feedback" id="first_nameError"></div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold" for="lastName" data-i18n="register.last_name">Last Name</label>
+            <input type="text" id="lastName" class="form-control" placeholder="Kebede" required maxlength="100"
+              data-i18n-placeholder="register.last_name_placeholder" autocomplete="family-name" />
+            <div class="invalid-feedback" id="last_nameError"></div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold" for="email" data-i18n="register.email">Email Address</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0">
+                <i class="fa-solid fa-envelope text-muted" aria-hidden="true"></i>
+              </span>
+              <input type="email" id="email" class="form-control border-start-0" placeholder="your@email.com" required
+                autocomplete="email" />
+            </div>
+            <div class="invalid-feedback d-block" id="emailError"></div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold" for="phone">
+              <span data-i18n="register.phone">Phone Number</span>
+              <small class="text-muted fw-normal">(<span data-i18n="register.phone_hint">Ethiopian: +251 or
+                  09XX</span>)</small>
+            </label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0">
+                <i class="fa-solid fa-phone text-muted" aria-hidden="true"></i>
+              </span>
+              <input type="tel" id="phone" class="form-control border-start-0" placeholder="+251 9XX XXX XXX"
+                data-i18n-placeholder="register.phone_placeholder" autocomplete="tel"
+                pattern="^(\+251|0)[97][0-9]{8}$" />
+            </div>
+            <div class="form-text" data-i18n="register.phone_format">Format: +251911234567 or 0911234567</div>
+            <div class="invalid-feedback d-block" id="phoneError"></div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold" for="zone" data-i18n="register.zone">Zone / Area</label>
+            <select id="zone" class="form-select" required>
+              <option value="" data-i18n="register.zone_loading">Loading zones…</option>
+            </select>
+            <div class="invalid-feedback" id="zoneError"></div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold" for="password" data-i18n="register.password">Password</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0">
+                <i class="fa-solid fa-lock text-muted" aria-hidden="true"></i>
+              </span>
+              <input type="password" id="password" class="form-control border-start-0"
+                placeholder="Min. 8 characters, include letters and numbers" required minlength="8"
+                autocomplete="new-password" />
+              <button type="button" class="btn btn-light border" id="togglePass"
+                aria-label="Toggle password visibility">
+                <i class="fa-solid fa-eye text-muted" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="progress mt-2" style="height:4px;" role="progressbar" aria-label="Password strength"
+              aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-bar" id="pwdStrength" style="width:0%"></div>
+            </div>
+            <small class="text-muted" id="pwdText"></small>
+            <div class="invalid-feedback d-block" id="passwordError"></div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold" for="confirmPassword" data-i18n="register.confirm_password">Confirm
+              Password</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0">
+                <i class="fa-solid fa-lock text-muted" aria-hidden="true"></i>
+              </span>
+              <input type="password" id="confirmPassword" class="form-control border-start-0"
+                placeholder="Repeat password" required autocomplete="new-password" />
+            </div>
+            <div class="invalid-feedback d-block" id="confirmError"></div>
+          </div>
+
+          <div class="col-12">
+            <div class="form-check">
+              <input type="checkbox" class="form-check-input" id="terms" required />
+              <label class="form-check-label small" for="terms">
+                <span data-i18n="register.terms">I agree to the {terms} and {privacy}</span>
+              </label>
+            </div>
+            <div class="invalid-feedback d-block" id="termsError"></div>
+          </div>
+
+          <div class="col-12">
+            <button type="submit" class="btn btn-success w-100 py-2 fw-semibold" id="registerBtn">
+              <i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i><span data-i18n="register.submit">Create
+                Account</span>
+            </button>
+          </div>
+
+        </div>
+      </form>
+
+      <p class="text-center small text-muted mt-3 mb-0">
+        <span data-i18n="register.have_account">Already have an account?</span>
+        <a href="login.html" class="text-success fw-semibold text-decoration-none"
+          data-i18n="register.sign_in_link">Sign in</a>
+      </p>
+      <p class="text-center mt-2">
+        <a href="../index.html" class="small text-muted text-decoration-none">
+          <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i><span data-i18n="nav.back_home">Back to
+            Home</span>
+        </a>
+      </p>
+    </div>
+  </div>
+
+  <script src="../vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script>
+    I18n.init();
+
+    // Keep zone select placeholder translated on locale switch
+    window.addEventListener('swk:locale-changed', () => {
+      const sel = document.getElementById('zone');
+      if (sel?.options[0] && !sel.options[0].value) sel.options[0].textContent = sel.options.length === 1 ? I18n.t('register.zone_loading') : I18n.t('register.zone_select');
+      const strength = document.getElementById('pwdText');
+      if (strength?.dataset.key) strength.textContent = I18n.t(strength.dataset.key);
+      // Rebuild terms label (contains links, can't be replaced by data-i18n alone)
+      _renderTermsLabel();
+    });
+
+    function _renderTermsLabel() {
+      const label = document.querySelector('label[for="terms"]');
+      if (!label) { return; }
+      const tLink = `<a href="../pages/terms.html" target="_blank" class="text-success">${I18n.t('register.terms_link')}</a>`;
+      const pLink = `<a href="../pages/privacy.html" target="_blank" class="text-success">${I18n.t('register.privacy_link')}</a>`;
+      label.innerHTML = I18n.t('register.terms').replace('{terms}', tLink).replace('{privacy}', pLink);
+    }
+    _renderTermsLabel();
+    // ── Redirect if already authenticated ──────────────────────────────
+    (function () {
+      const user = Utils.getUser();
+      if (user && Utils.getToken()) {
+        if (user.role === 'admin') window.location.href = 'admin-dashboard.html';
+        else if (user.role === 'collector') window.location.href = 'collector-dashboard.html';
+        else window.location.href = 'citizen-dashboard.html';
+      }
+    })();
+
+    // ── Load zones from API ─────────────────────────────────────────────
+    async function loadZones() {
+      const sel = document.getElementById('zone');
+      try {
+        // /api/zones is accessible to any authenticated user
+        // For public registration we call it without a token; server returns all active zones
+        const res = await fetch(`${API_BASE}/zones`, {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!res.ok) throw new Error('Unable to load zones.');
+        const json = await res.json();
+        const zones = json.data || [];
+        sel.innerHTML = `<option value="">${I18n.t('register.zone_select')}</option>` +
+          zones.map(z => `<option value="${Number(z.id)}">${Utils.escapeHtml(z.name)}</option>`).join('');
+      } catch {
+        // Fallback static list if API is unreachable
+        sel.innerHTML = `<option value="">${I18n.t('register.zone_unavailable')}</option>`;
+      }
+    }
+    loadZones();
+
+    // ── Password toggle ──────────────────────────────────────────────────
+    document.getElementById('togglePass').addEventListener('click', function () {
+      const pwd = document.getElementById('password');
+      const icon = this.querySelector('i');
+      pwd.type = pwd.type === 'password' ? 'text' : 'password';
+      icon.classList.toggle('fa-eye');
+      icon.classList.toggle('fa-eye-slash');
+    });
+
+    // ── Password strength ────────────────────────────────────────────────
+    document.getElementById('password').addEventListener('input', function () {
+      const val = this.value;
+      const bar = document.getElementById('pwdStrength');
+      const text = document.getElementById('pwdText');
+      const prog = bar.closest('[role=progressbar]');
+      let strength = 0;
+      if (val.length >= 8) strength++;
+      if (/[A-Z]/.test(val)) strength++;
+      if (/[0-9]/.test(val)) strength++;
+      if (/[^A-Za-z0-9]/.test(val)) strength++;
+      const levels = [
+        { pct: 0, cls: '', label: '' },
+        { pct: 25, cls: 'bg-danger', label: I18n.t('register.pw_weak'), key: 'register.pw_weak' },
+        { pct: 50, cls: 'bg-warning', label: I18n.t('register.pw_fair'), key: 'register.pw_fair' },
+        { pct: 75, cls: 'bg-info', label: I18n.t('register.pw_good'), key: 'register.pw_good' },
+        { pct: 100, cls: 'bg-success', label: I18n.t('register.pw_strong'), key: 'register.pw_strong' },
+      ];
+      bar.style.width = levels[strength].pct + '%';
+      bar.className = 'progress-bar ' + levels[strength].cls;
+      prog.setAttribute('aria-valuenow', levels[strength].pct);
+      text.textContent = levels[strength].label;
+      text.dataset.key = levels[strength].key || '';
+    });
+
+    // ── Ethiopian phone validation ──────────────────────────────────────
+    function validateEthiopianPhone(phone) {
+      if (!phone) return true;  // phone is optional
+      return /^(\+251|0)[97][0-9]{8}$/.test(phone.replace(/\s/g, ''));
+    }
+
+    // ── Clear all field errors ───────────────────────────────────────────
+    function clearErrors() {
+      document.querySelectorAll('.invalid-feedback').forEach(el => el.textContent = '');
+      document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+      const alertEl = document.getElementById('registerAlert');
+      alertEl.className = 'alert d-none';
+      alertEl.textContent = '';
+    }
+
+    function setFieldError(fieldId, message) {
+      const errEl = document.getElementById(fieldId + 'Error');
+      const input = document.getElementById(fieldId);
+      if (errEl) errEl.textContent = message;
+      if (input) input.classList.add('is-invalid');
+    }
+
+    function showAlert(message, type = 'danger') {
+      const el = document.getElementById('registerAlert');
+      el.className = `alert alert-${type}`;
+      el.textContent = message;
+    }
+
+    // ── Register form submit ─────────────────────────────────────────────
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearErrors();
+
+      const btn = document.getElementById('registerBtn');
+      if (btn.disabled) return;
+
+      const firstName = document.getElementById('firstName').value.trim();
+      const lastName = document.getElementById('lastName').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const zone = document.getElementById('zone').value;
+      const pwd = document.getElementById('password').value;
+      const cpwd = document.getElementById('confirmPassword').value;
+      const terms = document.getElementById('terms').checked;
+
+      // ── Client-side validation ──
+      let hasError = false;
+
+      if (!firstName) { setFieldError('first_name', I18n.t('register.err.first_name')); hasError = true; }
+      if (!lastName) { setFieldError('last_name', I18n.t('register.err.last_name')); hasError = true; }
+      if (!email) { setFieldError('email', I18n.t('register.err.email')); hasError = true; }
+      if (!zone) { setFieldError('zone', I18n.t('register.err.zone')); hasError = true; }
+      if (phone && !validateEthiopianPhone(phone)) {
+        setFieldError('phone', I18n.t('register.err.phone'));
+        hasError = true;
+      }
+      if (pwd.length < 8) {
+        setFieldError('password', I18n.t('register.err.password_length'));
+        hasError = true;
+      }
+      if (!/[A-Za-z]/.test(pwd) || !/[0-9]/.test(pwd)) {
+        setFieldError('password', I18n.t('register.err.password_chars'));
+        hasError = true;
+      }
+      if (pwd !== cpwd) {
+        setFieldError('confirm', I18n.t('register.err.confirm'));
+        hasError = true;
+      }
+      if (!terms) {
+        setFieldError('terms', I18n.t('register.err.terms'));
+        hasError = true;
+      }
+      if (hasError) return;
+
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i>${I18n.t('register.creating')}`;
+      btn.disabled = true;
+
+      // role is never sent — always assigned as citizen on the server
+      const data = {
+        first_name: firstName,
+        last_name: lastName,
+        email: email,
+        phone: phone || null,
+        zone_id: Number(zone),
+        password: pwd,
+        password_confirmation: cpwd,
+      };
+
+      try {
+        const res = await Utils.apiCall('/auth/register', 'POST', data);
+
+        // Citizen accounts require administrator approval before access is granted.
+        Utils.clearAuth();
+        document.getElementById('registerForm').hidden = true;
+        showAlert(
+          I18n.getLocale() === 'am' ? I18n.t('register.pending_success') : (res.message || I18n.t('register.pending_success')),
+          'success'
+        );
+
+      } catch (err) {
+        // Show Laravel field-level validation errors
+        if (err.errors) {
+          Object.entries(err.errors).forEach(([field, messages]) => {
+            const key = field === 'first_name' || field === 'last_name' || field === 'email' || field === 'phone'
+              ? `register.err.${field}` : field === 'zone_id' || field === 'zone' ? 'register.err.zone'
+                : field === 'password_confirmation' || field === 'confirm' ? 'register.err.confirm' : 'register.err.password_chars';
+            setFieldError(field === 'password_confirmation' ? 'confirm' : field === 'zone_id' ? 'zone' : field,
+              I18n.getLocale() === 'am' ? I18n.t(key) : messages[0]);
+          });
+        } else {
+          showAlert(I18n.getLocale() === 'am' ? I18n.t('register.failed') : (err.message || I18n.t('register.failed')));
+        }
+        btn.innerHTML = '<i class="fa-solid fa-user-plus me-2"></i>Create Account';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+
+</html>

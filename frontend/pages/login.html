@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; base-uri 'self'; form-action 'self'; script-src 'self' 'sha256-ZhCaOU65LLe7thGkwIKZy+dJSBOdRp2alTRtu+li0WQ=' 'unsafe-hashes' 'sha256-iRedHPW7Zg1syzxCqcwY5HZCum0rwrWZbFIYWyV2W7M=' 'sha256-uIlYfq5COLFlAOGRw1JiqtLq8SqLScas8lQcn1XUcVw=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self'; object-src 'none'; frame-ancestors 'none'" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login – SmartWaste Kombolcha</title>
+  <link rel="stylesheet" href="../vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="../vendor/fontawesome/css/all.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+
+      <div class="text-center mb-4">
+        <div class="auth-logo mb-2"><i class="fa-solid fa-recycle"></i></div>
+        <h4 class="fw-bold" data-i18n="login.heading">SmartWaste Kombolcha</h4>
+        <p class="text-muted small" data-i18n="login.subheading">Sign in to your account</p>
+      </div>
+
+      <!-- Alert area for errors and notices -->
+      <div id="loginAlert" class="alert d-none" role="alert" aria-live="assertive"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="email" data-i18n="login.email">Email Address</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0">
+              <i class="fa-solid fa-envelope text-muted" aria-hidden="true"></i>
+            </span>
+            <input type="email" id="email" name="email" class="form-control border-start-0" placeholder="your@email.com"
+              data-i18n-placeholder="login.email_placeholder" required autocomplete="email" />
+          </div>
+          <div class="invalid-feedback" id="emailError"></div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="password" data-i18n="login.password">Password</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0">
+              <i class="fa-solid fa-lock text-muted" aria-hidden="true"></i>
+            </span>
+            <input type="password" id="password" name="password" class="form-control border-start-0"
+              placeholder="••••••••" data-i18n-placeholder="login.password_placeholder" required
+              autocomplete="current-password" />
+            <button type="button" class="btn btn-light border" id="togglePass" data-i18n-aria="login.toggle_password"
+              aria-label="Toggle password visibility">
+              <i class="fa-solid fa-eye text-muted" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="invalid-feedback" id="passwordError"></div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="rememberMe" />
+            <label class="form-check-label small" for="rememberMe" data-i18n="login.remember_me">Remember me</label>
+          </div>
+          <a href="#" class="small text-success text-decoration-none" onclick="showForgotPassword(event)"
+            data-i18n="login.forgot_password">Forgot
+            password?</a>
+        </div>
+
+        <button type="submit" class="btn btn-success w-100 py-2 fw-semibold" id="loginBtn">
+          <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i><span data-i18n="login.sign_in">Sign
+            In</span>
+        </button>
+      </form>
+
+      <!-- Forgot password panel (hidden by default) -->
+      <div id="forgotPanel" class="d-none mt-3">
+        <hr />
+        <p class="small fw-semibold mb-2" data-i18n="login.reset_heading">Reset Password</p>
+        <div class="input-group mb-2">
+          <input type="email" id="resetEmail" class="form-control form-control-sm" placeholder="Enter your email"
+            data-i18n-placeholder="login.reset_email_placeholder" autocomplete="email" aria-label="Enter your email" />
+          <button class="btn btn-outline-success btn-sm" onclick="sendResetEmail()"><span
+              data-i18n="login.reset_send">Send</span></button>
+        </div>
+        <div id="resetMsg" class="small"></div>
+      </div>
+
+      <hr class="my-4" />
+
+
+      <p class="text-center small text-muted mb-0">
+        <span data-i18n="login.no_account">Don't have an account?</span>
+        <a href="register.html" class="text-success fw-semibold text-decoration-none"
+          data-i18n="login.register_link">Register here</a>
+      </p>
+      <p class="text-center mt-2">
+        <a href="../index.html" class="small text-muted text-decoration-none">
+          <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i><span data-i18n="nav.back_home">Back to
+            Home</span>
+        </a>
+      </p>
+    </div>
+  </div>
+
+  <script src="../vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script>
+    I18n.init();
+    // Re-translate JS-generated strings on locale change
+    window.addEventListener('swk:locale-changed', () => {
+      const btn = document.getElementById('loginBtn');
+      if (btn && !btn.disabled) {
+        btn.innerHTML = `<i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>${I18n.t('login.sign_in')}`;
+      }
+    });
+    // ── Redirect if already authenticated ──────────────────────────────
+    (function checkAlreadyLoggedIn() {
+      const token = Utils.getToken();
+      const user = Utils.getUser();
+      if (!token || !user) return;
+      // Verify token is still valid before redirecting
+      Utils.apiCall('/auth/me').then(() => redirectByRole(user.role)).catch(() => {
+        Utils.clearAuth();  // expired or unreachable session: discard stale credentials
+      });
+    })();
+
+    // ── Password toggle ─────────────────────────────────────────────────
+    document.getElementById('togglePass').addEventListener('click', function () {
+      const pwd = document.getElementById('password');
+      const icon = this.querySelector('i');
+      if (pwd.type === 'password') {
+        pwd.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+        this.setAttribute('aria-label', 'Hide password');
+      } else {
+        pwd.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+        this.setAttribute('aria-label', 'Show password');
+      }
+    });
+
+    // ── Show/hide forgot password panel ─────────────────────────────────
+    function showForgotPassword(e) {
+      e.preventDefault();
+      const panel = document.getElementById('forgotPanel');
+      panel.classList.toggle('d-none');
+      if (!panel.classList.contains('d-none')) {
+        const emailVal = document.getElementById('email').value;
+        if (emailVal) document.getElementById('resetEmail').value = emailVal;
+        document.getElementById('resetEmail').focus();
+      }
+    }
+
+    async function sendResetEmail() {
+      const email = document.getElementById('resetEmail').value.trim();
+      const msgEl = document.getElementById('resetMsg');
+      if (!email) { msgEl.textContent = I18n.t('login.reset_email_required'); msgEl.className = 'small text-danger'; return; }
+      msgEl.textContent = I18n.t('login.reset_sending'); msgEl.className = 'small text-muted';
+      try {
+        await Utils.apiCall('/auth/forgot-password', 'POST', { email });
+        msgEl.textContent = I18n.t('login.reset_sent');
+      } catch (err) {
+        msgEl.textContent = I18n.getLocale() === 'am' ? I18n.t('login.reset_unavailable') : (err.message || I18n.t('login.reset_unavailable'));
+      }
+    }
+
+    // ── Role redirect ────────────────────────────────────────────────────
+    function redirectByRole(role) {
+      if (role === 'admin') window.location.href = 'admin-dashboard.html';
+      else if (role === 'collector') window.location.href = 'collector-dashboard.html';
+      else window.location.href = 'citizen-dashboard.html';
+    }
+
+    // ── Show error ───────────────────────────────────────────────────────
+    function showAlert(message, type = 'danger') {
+      const el = document.getElementById('loginAlert');
+      el.className = `alert alert-${type}`;
+      el.textContent = message;
+    }
+
+    function clearFieldErrors() {
+      ['email', 'password'].forEach(f => {
+        document.getElementById(f).classList.remove('is-invalid');
+        document.getElementById(f + 'Error').textContent = '';
+      });
+    }
+
+    function showFieldErrors(errors) {
+      // errors is the Laravel validation errors object: { field: ["msg"] }
+      Object.entries(errors).forEach(([field, messages]) => {
+        const input = document.getElementById(field);
+        const errEl = document.getElementById(field + 'Error');
+        if (input && errEl) {
+          input.classList.add('is-invalid');
+          errEl.textContent = I18n.getLocale() === 'am'
+            ? I18n.t(`login.validation.${field === 'email' ? 'email' : 'password'}`)
+            : messages[0];
+        }
+      });
+    }
+
+    // ── Rate-limit state (client-side guard) ─────────────────────────────
+    let submitCount = 0;
+    let lockUntil = 0;
+    const MAX_ATTEMPTS = 5;
+    const LOCK_SECONDS = 60;
+
+    // ── Login form submit ────────────────────────────────────────────────
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearFieldErrors();
+
+      const btn = document.getElementById('loginBtn');
+      const alertEl = document.getElementById('loginAlert');
+      alertEl.className = 'alert d-none';
+
+      // Prevent duplicate submission
+      if (btn.disabled) return;
+
+      // Client-side rate limiting
+      if (Date.now() < lockUntil) {
+        const secs = Math.ceil((lockUntil - Date.now()) / 1000);
+        showAlert(I18n.t('login.rate_limited', { secs }));
+        return;
+      }
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const remember = document.getElementById('rememberMe').checked;
+
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2" aria-hidden="true"></i>${I18n.t('login.signing_in')}`;
+      btn.disabled = true;
+
+      let res;
+      try {
+        res = await Utils.apiCall('/auth/login', 'POST', { email, password });
+      } catch (err) {
+        submitCount++;
+
+        // Lock after MAX_ATTEMPTS failures
+        if (submitCount >= MAX_ATTEMPTS) {
+          lockUntil = Date.now() + LOCK_SECONDS * 1000;
+          submitCount = 0;
+          showAlert(I18n.t('login.too_many_attempts', { secs: LOCK_SECONDS }));
+          btn.innerHTML = `<i class="fa-solid fa-right-to-bracket me-2"></i>${I18n.t('login.sign_in')}`;
+          btn.disabled = false;
+          return;
+        }
+
+        // Show Laravel field-level validation errors if available
+        if (err.errors) {
+          showFieldErrors(err.errors);
+          alertEl.className = 'alert d-none';
+        } else {
+          showAlert(I18n.getLocale() === 'am' ? I18n.t('login.failed') : (err.message || I18n.t('login.failed')));
+        }
+
+        btn.innerHTML = `<i class="fa-solid fa-right-to-bracket me-2"></i>${I18n.t('login.sign_in')}`;
+        btn.disabled = false;
+        return;
+      }
+
+      // Validate server response structure
+      if (!res?.token || !res?.user?.role) {
+        showAlert(I18n.t('login.unexpected'));
+        btn.innerHTML = `<i class="fa-solid fa-right-to-bracket me-2"></i>${I18n.t('login.sign_in')}`;
+        btn.disabled = false;
+        return;
+      }
+
+      // Reset rate limit on success
+      submitCount = 0;
+
+      // Store credentials — use sessionStorage if "Remember me" is unchecked
+      Utils.setToken(res.token, remember);
+      Utils.setUser(res.user, remember);
+
+      redirectByRole(res.user.role);
+    });
+  </script>
+</body>
+
+</html>

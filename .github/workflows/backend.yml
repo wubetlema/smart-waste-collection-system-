@@ -1,0 +1,129 @@
+name: SmartWaste CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, sqlite3, zip, gd, exif
+
+      - name: Validate composer.json
+        working-directory: backend
+        run: composer validate --no-interaction
+
+      - name: Install dependencies
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Audit dependencies for known vulnerabilities
+        working-directory: backend
+        run: composer audit --no-interaction
+
+      - name: Check PHP formatting (Pint)
+        working-directory: backend
+        run: vendor/bin/pint --test
+
+      - name: Configure environment
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          touch database/database.sqlite
+
+      - name: Run migrations
+        working-directory: backend
+        run: |
+          DB_CONNECTION=sqlite \
+          DB_DATABASE=database/database.sqlite \
+          php artisan migrate --force
+
+      - name: Run tests
+        working-directory: backend
+        run: |
+          DB_CONNECTION=sqlite \
+          DB_DATABASE=database/database.sqlite \
+          php artisan test
+
+      - name: Validate OpenAPI specification
+        run: |
+          npm install -g @redocly/cli@latest --silent
+          redocly lint docs/openapi.yaml
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check frontend/js/main.js
+          node --check frontend/js/admin.js
+          node --check frontend/js/offline-store.js
+          node --check frontend/js/i18n.js
+          node --check frontend/sw.js
+
+      - name: Test offline application shell (update banner, offline pages, cache cleanup, missing assets)
+        run: node --test frontend/scripts/test-offline-shell.mjs
+
+  mysql-concurrency:
+    runs-on: ubuntu-latest
+
+    # Collection/task creation, unique-constraint and transactional-delete behaviour are
+    # verified against MySQL (the production engine), not only SQLite.
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: smartwaste_concurrency
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, mysql, zip, gd, exif
+
+      - name: Install dependencies
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Configure environment
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+
+      - name: Run migrations on MySQL
+        working-directory: backend
+        run: >
+          DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=smartwaste_concurrency
+          DB_USERNAME=root DB_PASSWORD=root php artisan migrate --force
+
+      - name: Run concurrency, integrity and boundary tests on MySQL
+        working-directory: backend
+        run: >
+          DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=smartwaste_concurrency
+          DB_USERNAME=root DB_PASSWORD=root php artisan test --compact
+          tests/Feature/DatabaseHistoricalIntegrityTest.php
+          tests/Feature/ReportSecurityAndConcurrencyTest.php
+          tests/Feature/AccessAndAssignmentRulesTest.php
+          tests/Feature/DatabaseMaintenanceTest.php

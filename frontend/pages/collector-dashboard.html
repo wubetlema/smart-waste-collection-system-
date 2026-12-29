@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; base-uri 'self'; form-action 'self'; script-src 'self' 'sha256-wTIsbe2u53nElbAHbMqLTtL/Qk/aT+zh0CQpwWrZ+bI=' 'unsafe-hashes' 'sha256-Q3Ok8BJyNw0hMk4nHE0zgkepCsNA+7AmgFSUVYsRLS0=' 'sha256-bltBnbb6V/4wOujP4L8vwS08V7at+OGDQgFR19BoNxw=' 'sha256-CODSsw0UnCgNv8/G7vzlisO5Lffaw/sTpr91zZc/4nc=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self'; object-src 'none'; frame-ancestors 'none'" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collector Dashboard – SmartWaste Kombolcha</title>
+  <link rel="stylesheet" href="../vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="../vendor/fontawesome/css/all.min.css" />
+  <link rel="stylesheet" href="../vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand d-flex align-items-center gap-2">
+      <i class="fa-solid fa-truck text-primary fs-4"></i>
+      <span class="text-white fw-bold sidebar-text">Collector</span>
+    </div>
+    <nav class="sidebar-nav mt-3">
+      <ul class="list-unstyled">
+        <li><a href="#" class="nav-link active" data-section="route"><i class="fa-solid fa-route"></i><span
+              class="sidebar-text" data-i18n="collector.sidebar.route">Today's Route</span></a></li>
+        <li><a href="#" class="nav-link" data-section="tasks"><i class="fa-solid fa-list-check"></i><span
+              class="sidebar-text" data-i18n="collector.sidebar.tasks">Task Checklist</span></a></li>
+        <li><a href="#" class="nav-link" data-section="deliveries"><i class="fa-solid fa-truck-ramp-box"></i><span
+              class="sidebar-text" data-i18n="collector.sidebar.deliveries">Waste Deliveries</span></a></li>
+        <li><a href="#" class="nav-link" data-section="assigned-reports"><i class="fa-solid fa-flag"></i><span
+              class="sidebar-text" data-i18n="collector.sidebar.reports">Assigned Reports</span></a></li>
+        <li><a href="#" class="nav-link" data-section="notifications"><i class="fa-solid fa-bell"></i><span
+              class="sidebar-text" data-i18n="collector.sidebar.notifications">Notifications <span
+                class="badge bg-danger ms-1 d-none" id="notificationCount"></span></span></a></li>
+        <li><a href="#" class="nav-link" data-section="history"><i class="fa-solid fa-clock-rotate-left"></i><span
+              class="sidebar-text" data-i18n="collector.sidebar.history">History</span></a></li>
+        <li>
+          <a href="#" class="nav-link" data-section="offline">
+            <i class="fa-solid fa-database"></i>
+            <span class="sidebar-text" data-i18n="collector.sidebar.offline">Offline Queue
+              <span class="badge bg-warning text-dark ms-1 d-none" id="offlineQueueBadge">0</span>
+            </span>
+          </a>
+        </li>
+        <li><a href="#" class="nav-link" data-section="profile"><i class="fa-solid fa-user"></i><span
+              class="sidebar-text" data-i18n="collector.sidebar.profile">My Profile</span></a></li>
+      </ul>
+      <div class="border-top border-secondary mt-4 pt-3 mx-3">
+        <a href="#" class="nav-link text-danger" id="logoutBtn">
+          <i class="fa-solid fa-right-from-bracket"></i><span class="sidebar-text" data-i18n="nav.logout">Logout</span>
+        </a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-content" id="mainContent">
+    <div class="top-navbar d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-light btn-sm" id="toggleSidebar" aria-label="Toggle navigation" aria-controls="sidebar"
+          aria-expanded="false">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <span class="fw-semibold small">Welcome, <span id="collectorName">…</span></span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-primary-subtle text-primary">Collector</span>
+        <span id="dutyBadge" class="badge bg-success" data-i18n="collector.on_duty">On Duty</span>
+      </div>
+    </div>
+
+    <div class="p-4">
+
+      <!-- ═══════════════════════════════════════
+         TODAY'S ROUTE
+    ════════════════════════════════════════ -->
+      <div id="section-route">
+        <h5 class="fw-bold mb-4">Today's Collection Route</h5>
+
+        <!-- Stat cards -->
+        <div class="row g-4 mb-4">
+          <div class="col-md-3">
+            <div class="card stat-card">
+              <div class="card-body">
+                <p class="text-muted small mb-1" data-i18n="collector.stat.assigned">Bins Assigned</p>
+                <h3 class="fw-bold text-primary" id="statAssigned">—</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card stat-card">
+              <div class="card-body">
+                <p class="text-muted small mb-1" data-i18n="collector.stat.collected">Collected Today</p>
+                <h3 class="fw-bold text-success" id="statCollected">—</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card stat-card">
+              <div class="card-body">
+                <p class="text-muted small mb-1" data-i18n="collector.stat.remaining">Remaining</p>
+                <h3 class="fw-bold text-warning" id="statRemaining">—</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card stat-card">
+              <div class="card-body">
+                <p class="text-muted small mb-1" data-i18n="collector.stat.distance">Route Distance</p>
+                <h3 class="fw-bold" id="statDistance">—</h3>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Route info + map -->
+        <div class="row g-4">
+          <div class="col-lg-7">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h6 class="fw-bold mb-0">
+                    <i class="fa-solid fa-map-location-dot me-2 text-primary"></i>
+                    Route Map
+                  </h6>
+                  <div class="d-flex align-items-center gap-2">
+                    <label class="visually-hidden" for="collectorRouteSelector"
+                      data-i18n="collector.route.select">Select route</label>
+                    <select class="form-select form-select-sm" id="collectorRouteSelector" aria-label="Select route"
+                      data-i18n-aria="collector.route.select">
+                      <option value="" data-i18n="collector.route.choose">Choose a route</option>
+                    </select>
+                    <span class="badge bg-light text-dark border" id="routeNameBadge">Loading…</span>
+                  </div>
+                </div>
+                <div id="collectorMap" style="height:350px;border-radius:12px;"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body d-flex flex-column">
+                <h6 class="fw-bold mb-3">Route Information</h6>
+                <div id="routeInfoBox" class="small text-muted mb-3">Loading…</div>
+                <div class="mt-auto">
+                  <div class="progress mb-2" style="height:10px;" role="progressbar" aria-label="Route completion"
+                    id="routeProgressBar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar bg-success" id="routeProgress" style="width:0%"></div>
+                  </div>
+                  <small class="text-muted" id="routeProgressText">0% complete</small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+         TASK CHECKLIST
+    ════════════════════════════════════════ -->
+      <div id="section-tasks" class="d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h5 class="fw-bold mb-0">Bin Collection Checklist</h5>
+          <button class="btn btn-outline-success btn-sm" onclick="loadChecklist()">
+            <i class="fa-solid fa-rotate-right me-1"></i>Refresh
+          </button>
+        </div>
+
+        <!-- Collect modal trigger info -->
+        <div class="alert alert-info small mb-4">
+          <i class="fa-solid fa-circle-info me-2"></i>
+          Click <strong>Collect</strong> on a bin to log a collection. You can optionally record weight and notes.
+          Only bins on your assigned route can be collected.
+        </div>
+
+        <div id="checklistContainer">
+          <div class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading bins…</div>
+        </div>
+        <h6 class="fw-bold mt-4 mb-3">Assigned Collection Tasks</h6>
+        <div id="assignedTasksContainer" class="mb-4">
+          <div class="text-center text-muted py-3">Loading assigned tasks…</div>
+        </div>
+      </div>
+
+      <div id="section-deliveries" class="d-none">
+        <h5 class="fw-bold mb-4">Record Waste Delivery</h5>
+        <p class="text-muted">Record where collected waste is delivered. Each collection can be delivered once.</p>
+        <form id="wasteDeliveryForm" class="card border-0 shadow-sm p-3 mb-4">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-5"><label class="form-label" for="deliveryCollection">Collected bin</label><select
+                id="deliveryCollection" class="form-select" required></select></div>
+            <div class="col-md-3"><label class="form-label" for="deliveryCenter">Disposal center</label><select
+                id="deliveryCenter" class="form-select" required></select></div>
+            <div class="col-md-2"><label class="form-label" for="deliveryWeight">Delivered weight (kg)</label><input
+                id="deliveryWeight" class="form-control" type="number" min="0.01" step="0.01" required /></div>
+            <div class="col-md-2"><label class="form-label" for="deliveryNotes">Notes</label><input id="deliveryNotes"
+                class="form-control" maxlength="2000" /></div>
+            <div class="col-12"><button class="btn btn-success" type="submit">Record delivery</button></div>
+          </div>
+          <div id="deliveryFormAlert" class="alert d-none mt-3 mb-0" role="alert"></div>
+        </form>
+        <h6 class="fw-bold">My deliveries</h6>
+        <div id="myDeliveriesContainer" class="card border-0 shadow-sm p-3"></div>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+         ASSIGNED REPORTS
+    ════════════════════════════════════════ -->
+      <div id="section-assigned-reports" class="d-none">
+        <h5 class="fw-bold mb-1">Assigned Citizen Reports</h5>
+        <p class="text-muted small mb-4">You can resolve or reject reports assigned to you. Reports assigned to another
+          collector are not available here.</p>
+        <div id="assignedReportsContainer">
+          <div class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading…</div>
+        </div>
+      </div>
+
+      <div id="section-notifications" class="d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h5 class="fw-bold mb-0">Notifications</h5>
+          <button class="btn btn-outline-success btn-sm" id="markAllNotificationsRead">Mark all read</button>
+        </div>
+        <div id="notificationsContainer"></div>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+         HISTORY
+    ════════════════════════════════════════ -->
+      <div id="section-history" class="d-none">
+        <h5 class="fw-bold mb-4">Collection History</h5>
+        <div class="card border-0 shadow-sm">
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-custom mb-0">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Bin</th>
+                    <th>Location</th>
+                    <th>Fill at Collection</th>
+                    <th>Weight (kg)</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                      <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading…
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+         OFFLINE QUEUE
+    ════════════════════════════════════════ -->
+      <div id="section-offline" class="d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h5 class="fw-bold mb-0">
+            <i class="fa-solid fa-database me-2 text-warning"></i><span data-i18n="collector.offline_queue">Offline
+              Collection Queue</span>
+          </h5>
+          <button class="btn btn-outline-success btn-sm" id="syncNowBtn"
+            onclick="OfflineStore.sync().then(renderSyncResult)">
+            <i class="fa-solid fa-rotate-right me-1"></i><span data-i18n="collector.sync_now">Sync now</span>
+          </button>
+        </div>
+
+        <div class="alert alert-info small mb-4">
+          <i class="fa-solid fa-circle-info me-2"></i>
+          <span data-i18n="collector.offline.description">Collections recorded while offline are listed here. They are
+            uploaded automatically when connectivity returns.</span>
+          Conflicts occur when the server already has a record for the same bin on the same day (e.g., from another
+          device).
+        </div>
+
+        <div id="syncResultAlert" class="d-none alert mb-3" role="status" aria-live="polite"></div>
+
+        <div id="offlineQueueContainer">
+          <div class="text-center text-muted py-4">
+            <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading…
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+         PROFILE
+    ════════════════════════════════════════ -->
+      <div id="section-profile" class="d-none">
+        <h5 class="fw-bold mb-4">My Profile</h5>
+        <div class="row g-4">
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-4 text-center">
+              <div
+                class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3 fw-bold fs-3"
+                id="colAvatar" style="width:80px;height:80px;">?</div>
+              <h5 class="fw-bold" id="colProfileName">—</h5>
+              <p class="text-muted small">Waste Collector · <span id="colProfileZone">—</span></p>
+              <span class="badge bg-success mb-3">Active</span>
+              <div class="text-start small" id="colProfileDetails"></div>
+              <div class="d-grid gap-2 mt-3">
+                <button type="button" class="btn btn-outline-primary btn-sm" data-profile-edit><i
+                    class="fa-solid fa-pen me-1" aria-hidden="true"></i>Edit profile</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-password-change><i
+                    class="fa-solid fa-key me-1" aria-hidden="true"></i>Change password</button>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-8">
+            <div class="card border-0 shadow-sm p-4">
+              <h6 class="fw-bold mb-3">Performance (This Session)</h6>
+              <div class="row g-3" id="colPerfStats"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══ OFFLINE BANNER ═══ -->
+  <div id="offlineBanner"
+    class="d-none alert alert-warning rounded-0 mb-0 py-2 px-3 small d-flex align-items-center justify-content-between"
+    role="status" aria-live="polite">
+    <span><i class="fa-solid fa-wifi-slash me-2"></i><strong data-i18n="offline.label">You are offline.</strong> <span
+        data-i18n="collector.offline.banner">Tasks are shown from local cache. Collections will be queued and synced
+        when connectivity returns.</span></span>
+    <button class="btn btn-warning btn-sm ms-3" onclick="OfflineStore.sync().then(renderSyncResult)">
+      <i class="fa-solid fa-rotate-right me-1"></i><span data-i18n="collector.offline.try_sync">Try sync</span>
+    </button>
+  </div>
+
+  <!-- ═══ COLLECT BIN MODAL ═══ -->
+  <div class="modal fade" id="collectModal" tabindex="-1" aria-labelledby="collectModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="collectModalTitle">
+            <i class="fa-solid fa-trash-can me-2 text-success"></i><span data-i18n="collector.modal.title">Log
+              Collection</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="collectBinId" />
+          <input type="hidden" id="collectRouteId" />
+          <input type="hidden" id="collectTaskId" />
+          <div class="mb-3">
+            <label class="form-label">Bin</label>
+            <input type="text" id="collectBinCode" class="form-control" readonly aria-label="Bin" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="collectWasteType" data-i18n="collector.modal.waste_type">Waste type</label>
+            <select id="collectWasteType" class="form-select" aria-label="Waste type">
+              <option value="general">🗑️ <span data-i18n="waste.general">General</span></option>
+              <option value="recyclable">♻️ <span data-i18n="waste.recyclable">Recyclable</span></option>
+              <option value="organic">🌿 <span data-i18n="waste.organic">Organic</span></option>
+              <option value="hazardous">⚠️ <span data-i18n="waste.hazardous">Hazardous</span></option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="collector.modal.weight">Waste Weight (kg) <small class="text-muted"
+                data-i18n="common.optional">optional</small></label>
+            <input type="number" id="collectWeight" class="form-control" placeholder="e.g., 45" min="0" max="10000"
+              step="0.1" aria-label="Waste Weight (kg) optional" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="collector.modal.notes">Notes <small class="text-muted"
+                data-i18n="common.optional">optional</small></label>
+            <textarea id="collectNotes" class="form-control" rows="3"
+              placeholder="Any observations (e.g., hazardous items, bin damage)…" maxlength="500"
+              aria-label="Notes optional"></textarea>
+          </div>
+          <!-- Shown only when offline or when a previous offline queue exists -->
+          <div id="collectOfflineInfo" class="d-none alert alert-info small py-2">
+            <i class="fa-solid fa-clock me-1"></i>
+            You are currently offline. This collection will be saved locally and uploaded automatically when you
+            reconnect.
+          </div>
+          <div id="collectAlert" class="alert d-none" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-success" id="confirmCollectBtn" onclick="confirmCollect()">
+            <i class="fa-solid fa-check me-2"></i><span data-i18n="collector.modal.confirm">Mark as Collected</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="../vendor/leaflet/leaflet.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/offline-store.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script>
+    I18n.init();
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => { });
+    }
+    // ── Auth guard ────────────────────────────────────────────────────────
+    (function () {
+      const user = Utils.getUser();
+      const token = Utils.getToken();
+      if (!token || !user || user.role !== 'collector') {
+        window.location.href = 'login.html';
+      }
+    })();
+
+    const collectorUser = Utils.getUser();
+    let activeRoute = null;
+    let collectorRoutes = [];
+    let collectorDashboardData = null;
+    let selectedCollectorRouteId = null;
+    let collectorMap = null;
+    let collectorMapLayers = null;
+
+    // ── Sidebar nav ───────────────────────────────────────────────────────
+    document.querySelectorAll('.sidebar-nav .nav-link[data-section]').forEach(link => {
+      link.addEventListener('click', e => {
+        e.preventDefault();
+        const sec = link.getAttribute('data-section');
+        document.querySelectorAll('[id^="section-"]').forEach(s => s.classList.add('d-none'));
+        document.getElementById('section-' + sec).classList.remove('d-none');
+        document.querySelectorAll('.sidebar-nav .nav-link').forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+        if (window.matchMedia('(max-width: 768px)').matches) {
+          document.getElementById('sidebar').classList.remove('mobile-open');
+          document.getElementById('toggleSidebar').setAttribute('aria-expanded', 'false');
+        }
+        loadSection(sec);
+      });
+    });
+
+    document.getElementById('toggleSidebar').addEventListener('click', event => {
+      const sidebar = document.getElementById('sidebar');
+      if (window.matchMedia('(max-width: 768px)').matches) {
+        const isOpen = sidebar.classList.toggle('mobile-open');
+        event.currentTarget.setAttribute('aria-expanded', String(isOpen));
+        return;
+      }
+      sidebar.classList.toggle('collapsed');
+      document.getElementById('mainContent').classList.toggle('expanded');
+      event.currentTarget.setAttribute('aria-expanded', String(sidebar.classList.contains('collapsed')));
+    });
+
+    window.addEventListener('swk:profile-updated', event => {
+      Object.assign(collectorUser, event.detail);
+      loadProfile();
+    });
+
+    // ── Logout ────────────────────────────────────────────────────────────
+    document.getElementById('logoutBtn').addEventListener('click', async e => {
+      e.preventDefault();
+      const logoutButton = e.currentTarget;
+      logoutButton.setAttribute('aria-disabled', 'true');
+      try {
+        await offlineReady;
+        const records = await OfflineStore.getAllCollections();
+        const unsynced = records.filter(record => record.sync_status !== 'synced').length;
+        if (unsynced > 0) {
+          const choice = await Utils.dialog({
+            title: 'Pending offline collections',
+            message: `${unsynced} unsynced collection${unsynced === 1 ? ' is' : 's are'} saved for this collector account. Logging out will preserve them on this device. Only this same collector account can view or sync them later.`,
+            confirmText: 'Log out and keep records',
+            cancelText: 'Stay signed in',
+          });
+          if (!choice) return;
+        }
+      } catch (error) {
+        Utils.toast(error.message || 'Unable to check offline records.', 'danger');
+        return;
+      } finally {
+        logoutButton.removeAttribute('aria-disabled');
+      }
+      try { await Utils.apiCall('/auth/logout', 'POST'); } catch { }
+      Utils.clearAuth();
+      window.location.href = 'login.html';
+    });
+
+    // ── Section router ────────────────────────────────────────────────────
+    function loadSection(sec) {
+      if (sec === 'route') loadRoute();
+      if (sec === 'tasks') loadChecklist();
+      if (sec === 'deliveries') loadWasteDeliveries();
+      if (sec === 'assigned-reports') loadAssignedReports();
+      if (sec === 'notifications') loadNotifications();
+      if (sec === 'history') loadHistory();
+      if (sec === 'profile') loadProfile();
+    }
+    window.addEventListener('swk:locale-changed', () => {
+      const active = document.querySelector('.sidebar-nav .nav-link.active[data-section]')?.dataset.section;
+      if (active === 'offline') loadOfflineQueue();
+      else if (active) loadSection(active);
+    });
+
+    // ════════════════════════════════════════
+    //  ROUTE
+    // ════════════════════════════════════════
+    // Several widgets need /dashboard/collector at the same time: share one in-flight request
+    // (no caching afterwards, so data is always fresh after a collection).
+    let collectorDashboardRequest = null;
+    function fetchCollectorDashboard() {
+      if (!collectorDashboardRequest) {
+        collectorDashboardRequest = Utils.apiCall('/dashboard/collector')
+          .finally(() => { collectorDashboardRequest = null; });
+      }
+      return collectorDashboardRequest;
+    }
+
+    function getSelectedCollectorRoute(snapshot) {
+      const routes = snapshot.routes || (snapshot.route ? [snapshot.route] : []);
+      if (!routes.length) return null;
+      let route = routes.find(item => Number(item.id) === Number(selectedCollectorRouteId));
+      if (!route) route = routes[0];
+      selectedCollectorRouteId = Number(route.id);
+      return route;
+    }
+
+    function renderCollectorRoute(snapshot, route) {
+      activeRoute = route;
+      if (!route) {
+        document.getElementById('routeInfoBox').innerHTML = `<div class="alert alert-warning">${I18n.t('collector.no_route')}</div>`;
+        document.getElementById('routeNameBadge').textContent = I18n.t('collector.route.none');
+        ['statAssigned', 'statCollected', 'statRemaining', 'statDistance'].forEach(id => {
+          document.getElementById(id).textContent = '—';
+        });
+        if (collectorMapLayers) collectorMapLayers.clearLayers();
+        return;
+      }
+
+      const bins = route.bins || [];
+      const total = bins.length;
+      const collectedIds = new Set((snapshot.bins_collected_today || []).map(Number));
+      const collectedOnRoute = bins.filter(bin => collectedIds.has(Number(bin.id))).length;
+      const remaining = Math.max(0, total - collectedOnRoute);
+      const pct = total > 0 ? Math.round((collectedOnRoute / total) * 100) : 0;
+      document.getElementById('statAssigned').textContent = total;
+      document.getElementById('statCollected').textContent = collectedOnRoute;
+      document.getElementById('statRemaining').textContent = remaining;
+      document.getElementById('statDistance').textContent = route.total_distance_km ? route.total_distance_km + ' km' : '—';
+      document.getElementById('routeNameBadge').textContent = route.name;
+      document.getElementById('routeProgress').style.width = pct + '%';
+      document.getElementById('routeProgressBar').setAttribute('aria-valuenow', pct);
+      document.getElementById('routeProgressText').textContent = `${pct}% complete (${collectedOnRoute}/${total} bins)`;
+      document.getElementById('routeInfoBox').innerHTML = `
+        <div class="mb-2"><i class="fa-solid fa-route text-primary me-2"></i>${Utils.escapeHtml(route.name)}</div>
+        <div class="mb-2"><i class="fa-solid fa-clock text-primary me-2"></i>Start: ${Utils.escapeHtml(route.start_time || '—')}</div>
+        <div class="mb-2"><i class="fa-solid fa-repeat text-primary me-2"></i>Frequency: ${Utils.escapeHtml(route.frequency)}</div>
+        <div><i class="fa-solid fa-trash-can text-primary me-2"></i>${total} bins on route</div>`;
+      initCollectorMap(bins);
+    }
+
+    document.getElementById('collectorRouteSelector')?.addEventListener('change', event => {
+      selectedCollectorRouteId = Number(event.currentTarget.value) || null;
+      if (collectorDashboardData) renderCollectorRoute(collectorDashboardData, getSelectedCollectorRoute(collectorDashboardData));
+    });
+
+    async function loadRoute() {
+      try {
+        const res = await fetchCollectorDashboard();
+        collectorDashboardData = res;
+        collectorRoutes = res.routes || (res.route ? [res.route] : []);
+        const select = document.getElementById('collectorRouteSelector');
+        if (select) {
+          select.innerHTML = `<option value="">${I18n.t('collector.route.choose')}</option>` + collectorRoutes.map(route =>
+            `<option value="${Number(route.id)}">${Utils.escapeHtml(route.name)}</option>`).join('');
+        }
+        const route = getSelectedCollectorRoute(res);
+        if (select) select.value = route ? String(route.id) : '';
+        renderCollectorRoute(res, route);
+      } catch (err) {
+        document.getElementById('routeInfoBox').innerHTML =
+          `<div class="alert alert-danger">${Utils.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function initCollectorMap(bins) {
+      const el = document.getElementById('collectorMap');
+      if (!el) return;
+      if (!collectorMap) {
+        collectorMap = L.map('collectorMap').setView([11.085, 39.739], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors'
+        }).addTo(collectorMap);
+        collectorMapLayers = L.layerGroup().addTo(collectorMap);
+      }
+      collectorMapLayers.clearLayers();
+      setTimeout(() => collectorMap.invalidateSize(), 0);
+
+      const positions = [];
+      bins.forEach(b => {
+        if (!b.latitude || !b.longitude) return;
+        const color = b.fill_level >= 85 ? '#dc3545' : b.fill_level >= 40 ? '#ffc107' : '#198754';
+        const icon = L.divIcon({
+          className: '',
+          html: `<div style="background:${color};width:18px;height:18px;border-radius:50%;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,.3);"></div>`,
+          iconSize: [18, 18]
+        });
+        L.marker([b.latitude, b.longitude], { icon })
+          .addTo(collectorMapLayers)
+          .bindPopup(`<b>${Utils.escapeHtml(b.bin_code)}</b><br>${Utils.escapeHtml(b.location_description)}<br>${Number(b.fill_level)}% full`);
+        positions.push([b.latitude, b.longitude]);
+      });
+
+      if (positions.length > 1) {
+        L.polyline(positions, { color: '#0d6efd', weight: 3, dashArray: '8,6', opacity: .7 }).addTo(collectorMapLayers);
+      }
+    }
+
+    // ════════════════════════════════════════
+    //  CHECKLIST
+    // ════════════════════════════════════════
+    async function loadChecklist() {
+      const container = document.getElementById('checklistContainer');
+      const assignedTasks = await loadAssignedTasks();
+      container.innerHTML = '<div class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading bins…</div>';
+
+      try {
+        const res = await fetchCollectorDashboard();
+        const route = getSelectedCollectorRoute(res);
+
+        if (!route || !(route.bins || []).length) {
+          container.innerHTML = '<div class="alert alert-warning">No bins on your assigned route.</div>';
+          return;
+        }
+
+        const today = res.today_collections || 0;
+        const bins = route.bins;
+
+        container.innerHTML = `
+      <div class="card border-0 shadow-sm">
+      <div class="card-body p-0">
+          <table class="table table-custom mb-0">
+            <thead>
+              <tr>
+                <th>Seq</th><th>Bin</th><th>Location</th>
+                <th>Fill Level</th><th>Status</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${bins.map((b, i) => {
+          const fillCls = b.fill_level >= 85 ? 'bg-danger' : b.fill_level >= 40 ? 'bg-warning' : 'bg-success';
+          return `<tr>
+                  <td class="text-muted">${b.pivot?.sequence || i + 1}</td>
+                  <td><code>${Utils.escapeHtml(b.bin_code)}</code></td>
+                  <td>${Utils.escapeHtml(b.location_description)}</td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="progress flex-grow-1" style="height:8px;">
+                        <div class="progress-bar ${fillCls}" style="width:${Math.max(0, Math.min(100, Number(b.fill_level)))}%"></div>
+                      </div>
+                      <small>${b.fill_level}%</small>
+                    </div>
+                  </td>
+                  <td><span class="badge ${b.status === 'full' ? 'bg-danger' : b.status === 'damaged' ? 'bg-warning text-dark' : 'bg-success'}">${I18n.t(`bin.status.${b.status}`)}</span></td>
+                  <td>
+                    <button class="btn btn-success btn-sm" data-collect-bin="${Number(b.id)}"
+                      data-bin-code="${Utils.escapeHtml(b.bin_code)}" data-route-id="${Number(route.id)}"
+                      data-waste-type="${Utils.escapeHtml(b.waste_type || 'general')}"
+                      ${b.status === 'damaged' || b.status === 'inactive' ? 'disabled title="Bin not operational"' : ''}>
+                      <i class="fa-solid fa-check me-1"></i>Collect
+                    </button>
+                  </td>
+                </tr>`;
+        }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+        container.querySelectorAll('[data-collect-bin]').forEach(button => button.addEventListener('click', async () => {
+          const task = assignedTasks
+            .filter(item => Number(item.bin?.id) === Number(button.dataset.collectBin)
+              && Number(item.route_id) === Number(button.dataset.routeId)
+              && ['assigned', 'pending', 'in_progress'].includes(item.status))
+            .sort((a, b) => String(b.scheduled_date || '').localeCompare(String(a.scheduled_date || '')))[0];
+          if (task && task.status !== 'in_progress') {
+            try {
+              if (navigator.onLine) {
+                await Utils.apiCall(`/collector/tasks/${Number(task.id)}/status`, 'PATCH', { status: 'in_progress' });
+              } else {
+                await OfflineStore.markTaskStarted(task.id);
+              }
+            } catch (error) {
+              Utils.toast(error.message || 'Unable to start this task.', 'danger');
+              return;
+            }
+          }
+          openCollectModal(
+            Number(button.dataset.collectBin),
+            button.dataset.binCode,
+            Number(button.dataset.routeId),
+            task ? Number(task.id) : null,
+            button.dataset.wasteType || 'general'
+          );
+        }));
+      } catch (err) {
+        if (!navigator.onLine) {
+          try {
+            const cachedTasks = await OfflineStore.getTasks();
+            if (cachedTasks.length) {
+              container.innerHTML = `<div class="alert alert-warning small">${I18n.t('collector.tasks.cached')} · Offline tasks can be started and completed here.</div>`;
+              renderCachedTasks(container, cachedTasks);
+              return;
+            }
+          } catch { /* show the original error */ }
+        }
+        container.innerHTML = `<div class="alert alert-danger">${Utils.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadAssignedTasks() {
+      const container = document.getElementById('assignedTasksContainer');
+      if (!container) return;
+      try {
+        let response = await Utils.apiCall('/collector/tasks?per_page=100&page=1');
+        const tasks = [...(response.data || [])];
+        // Download each authenticated page before replacing the offline snapshot.
+        // If any page fails, leave the last complete cache intact.
+        for (let page = 2; page <= Number(response.last_page || 1); page++) {
+          response = await Utils.apiCall(`/collector/tasks?per_page=100&page=${page}`);
+          tasks.push(...(response.data || []));
+        }
+        // Persist the complete task list locally so it can be viewed offline.
+        OfflineStore.cacheTasks(tasks).catch(() => { });
+        renderCachedTasks(container, tasks);
+        return tasks;
+      } catch (error) {
+        // If the network failed, try to show cached tasks instead.
+        if (!navigator.onLine) {
+          try {
+            const cached = await OfflineStore.getTasks();
+            if (cached.length) {
+              renderCachedTasks(container, cached, true);
+              return cached;
+            }
+          } catch { /* fall through to original error */ }
+        }
+        container.innerHTML = `<div class="alert alert-danger">${Utils.escapeHtml(error.message)}</div>`;
+        return [];
+      }
+    }
+
+    function renderCachedTasks(container, tasks, offline = !navigator.onLine) {
+      container.innerHTML = tasks.length ? `${offline ? `<div class="alert alert-warning small mb-2"><i class="fa-solid fa-wifi-slash me-1"></i>${I18n.t('collector.tasks.cached')} · Start and complete actions will sync in order.</div>` : ''}<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-custom mb-0">
+        <thead><tr><th>Date</th><th>Time</th><th>Bin</th><th>Route</th><th>Status</th><th>Action</th></tr></thead><tbody>${tasks.map(task => {
+        const next = ['assigned', 'pending'].includes(task.status) ? 'in_progress' : task.status === 'in_progress' ? 'completed' : null;
+        const label = next === 'in_progress' ? I18n.t('common.start') : next === 'completed' ? I18n.t('common.complete') : '';
+        return `<tr><td>${Utils.escapeHtml(task.scheduled_date || '—')}</td><td>${Utils.escapeHtml(String(task.scheduled_time || '').slice(0, 5) || '—')}</td><td><code>${Utils.escapeHtml(task.bin?.bin_code || '—')}</code></td><td>${Utils.escapeHtml(task.route?.name || '—')}</td><td>${I18n.t(`task.status.${task.status}`)}${task.offline_started ? ' · Offline start queued' : ''}${task.start_blocker ? `<div class="small text-warning">${Utils.escapeHtml(task.start_blocker)}</div>` : ''}</td><td>${next ? `<button class="btn btn-sm btn-success" data-task-id="${Number(task.id)}" data-task-status="${next}" data-bin-id="${Number(task.bin?.id)}" data-bin-code="${Utils.escapeHtml(task.bin?.bin_code || '')}" data-route-id="${Number(task.route_id)}" ${task.start_blocker ? 'disabled' : ''}>${label}</button>` : '—'}</td></tr>`;
+      }).join('')}</tbody></table></div></div>` : `<p class="text-muted">${I18n.t('collector.tasks.none')}</p>`;
+      container.querySelectorAll('[data-task-id]').forEach(button => button.addEventListener('click', async () => {
+        const taskId = Number(button.dataset.taskId);
+        try {
+          if (button.dataset.taskStatus === 'completed') {
+            openCollectModal(Number(button.dataset.binId), button.dataset.binCode, Number(button.dataset.routeId), taskId);
+            return;
+          }
+          if (navigator.onLine) {
+            await Utils.apiCall(`/collector/tasks/${taskId}/status`, 'PATCH', { status: 'in_progress' });
+          } else {
+            await OfflineStore.markTaskStarted(taskId);
+          }
+          Utils.toast(navigator.onLine ? 'Task updated.' : 'Task start saved offline. Complete it to queue the collection.', navigator.onLine ? 'success' : 'warning');
+          await loadAssignedTasks();
+        } catch (error) { Utils.toast(error.message, 'danger'); }
+      }));
+    }
+
+    // ── Open collect modal ────────────────────────────────────────────────
+    function openCollectModal(binId, binCode, routeId, taskId = null, wasteType = 'general') {
+      document.getElementById('collectBinId').value = binId;
+      document.getElementById('collectBinCode').value = binCode;
+      document.getElementById('collectRouteId').value = routeId;
+      document.getElementById('collectTaskId').value = taskId || '';
+      document.getElementById('collectWeight').value = '';
+      document.getElementById('collectNotes').value = '';
+      document.getElementById('collectWasteType').value = wasteType || 'general';
+      document.getElementById('collectAlert').className = 'alert d-none';
+      // Show offline notice if currently offline
+      const offlineInfo = document.getElementById('collectOfflineInfo');
+      if (offlineInfo) {
+        offlineInfo.classList.toggle('d-none', navigator.onLine);
+      }
+      new bootstrap.Modal(document.getElementById('collectModal')).show();
+    }
+
+    // ── Confirm collection ────────────────────────────────────────────────
+    async function confirmCollect() {
+      const binId = document.getElementById('collectBinId').value;
+      const routeId = document.getElementById('collectRouteId').value;
+      const taskId = document.getElementById('collectTaskId').value;
+      const weight = document.getElementById('collectWeight').value;
+      const notes = document.getElementById('collectNotes').value.trim();
+      const wasteType = document.getElementById('collectWasteType').value;
+      const alertEl = document.getElementById('collectAlert');
+      const btn = document.getElementById('confirmCollectBtn');
+
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Logging…';
+      alertEl.className = 'alert d-none';
+
+      const payload = {
+        idempotency_key: OfflineStore.createIdempotencyKey(),
+        route_id: parseInt(routeId),
+        ...(taskId ? { task_id: Number(taskId) } : {}),
+        waste_weight_kg: weight ? parseFloat(weight) : null,
+        notes: notes || null,
+      };
+
+      if (!navigator.onLine) {
+        // ── Offline path: save locally ───────────────────────────────
+        try {
+          const binCode = document.getElementById('collectBinCode').value;
+          await OfflineStore.queueCollection({
+            bin_id: parseInt(binId),
+            bin_code: binCode,
+            waste_type: wasteType,
+            collected_at: new Date().toISOString(),
+            ...payload,
+          });
+          bootstrap.Modal.getInstance(document.getElementById('collectModal')).hide();
+          Utils.toast('Saved offline. Will sync when you reconnect.', 'warning');
+          loadChecklist();
+        } catch (err) {
+          alertEl.className = 'alert alert-danger';
+          alertEl.textContent = 'Could not save offline: ' + err.message;
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-check me-2"></i>Mark as Collected';
+        }
+        return;
+      }
+
+      // ── Online path: send to server ───────────────────────────────
+      try {
+        await Utils.apiCall(`/bins/${binId}/collect`, 'POST', payload);
+        bootstrap.Modal.getInstance(document.getElementById('collectModal')).hide();
+        Utils.toast('Bin collected successfully!', 'success');
+        loadChecklist();
+        loadRoute();
+      } catch (err) {
+        if (err.kind === 'network') {
+          // Connection dropped during the request — save offline.
+          try {
+            const binCode = document.getElementById('collectBinCode').value;
+            await OfflineStore.queueCollection({
+              bin_id: parseInt(binId),
+              bin_code: binCode,
+              waste_type: wasteType,
+              collected_at: new Date().toISOString(),
+              ...payload,
+            });
+            bootstrap.Modal.getInstance(document.getElementById('collectModal')).hide();
+            Utils.toast('Connection lost. Saved offline for later sync.', 'warning');
+            loadChecklist();
+          } catch (queueErr) {
+            alertEl.className = 'alert alert-danger';
+            alertEl.textContent = 'Connection lost and offline save failed: ' + queueErr.message;
+          }
+        } else {
+          alertEl.className = 'alert alert-danger';
+          alertEl.textContent = err.message;
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-check me-2"></i>Mark as Collected';
+      }
+    }
+
+    async function loadWasteDeliveries() {
+      const collectionSelect = document.getElementById('deliveryCollection');
+      const centerSelect = document.getElementById('deliveryCenter');
+      const container = document.getElementById('myDeliveriesContainer');
+      const submit = document.querySelector('#wasteDeliveryForm button[type="submit"]');
+      try {
+        const [collectionResponse, centerResponse, transferResponse] = await Promise.all([
+          Utils.apiCall('/collector/eligible-collections'),
+          Utils.apiCall('/disposal-centers'),
+          Utils.apiCall('/collector/transfers'),
+        ]);
+        const collections = collectionResponse.data || [];
+        const centers = centerResponse.data || [];
+        const transfers = [...(transferResponse.data || [])];
+        for (let page = 2; page <= Number(transferResponse.last_page || 1); page++) {
+          const next = await Utils.apiCall(`/collector/transfers?page=${page}`);
+          transfers.push(...(next.data || []));
+        }
+        collectionSelect.innerHTML = '<option value="">Select an undelivered collection</option>' + collections.map(collection =>
+          `<option value="${Number(collection.id)}" data-weight="${Number(collection.waste_weight_kg || 0)}">${Utils.escapeHtml(collection.bin?.bin_code || 'Bin')} · ${Utils.escapeHtml(collection.collected_at || '')}</option>`
+        ).join('');
+        centerSelect.innerHTML = '<option value="">Select a disposal center</option>' + centers.map(center =>
+          `<option value="${Number(center.id)}">${Utils.escapeHtml(center.name)} — ${Utils.escapeHtml(center.address)}</option>`
+        ).join('');
+        submit.disabled = collections.length === 0 || centers.length === 0;
+        document.getElementById('deliveryFormAlert').className = 'alert d-none mt-3 mb-0';
+        if (!collections.length) {
+          document.getElementById('deliveryFormAlert').className = 'alert alert-info mt-3 mb-0';
+          document.getElementById('deliveryFormAlert').textContent = 'No undelivered collections are available.';
+        } else if (!centers.length) {
+          document.getElementById('deliveryFormAlert').className = 'alert alert-warning mt-3 mb-0';
+          document.getElementById('deliveryFormAlert').textContent = 'No active disposal centers are configured. Contact your administrator.';
+        }
+        container.innerHTML = transfers.length ? `<div class="table-responsive"><table class="table table-custom mb-0"><thead><tr><th>Delivered</th><th>Bin</th><th>Destination</th><th>Delivered / collected</th><th>Variance</th><th>Notes</th></tr></thead><tbody>${transfers.map(transfer => `
+          <tr><td>${Utils.escapeHtml(transfer.delivered_at || '')}</td><td>${Utils.escapeHtml(transfer.collection?.bin?.bin_code || '—')}</td>
+          <td>${Utils.escapeHtml(transfer.disposal_center?.name || '—')}</td>
+          <td>${Number(transfer.weight_kg).toFixed(2)} kg${transfer.collection_weight_kg != null ? ` / ${Number(transfer.collection_weight_kg).toFixed(2)} kg` : ''}</td>
+          <td>${transfer.has_weight_discrepancy ? `<span class="badge bg-warning text-dark">${I18n.t('collector.delivery.discrepancy', { difference: Number(transfer.weight_difference_kg).toFixed(2) })}</span>` : '—'}</td>
+          <td>${Utils.escapeHtml(transfer.notes || '—')}</td></tr>`).join('')}</tbody></table></div>`
+          : '<p class="text-muted mb-0">No deliveries recorded yet.</p>';
+        const receiptHeader = container.querySelector('thead tr');
+        if (receiptHeader) {
+          const heading = document.createElement('th');
+          heading.textContent = 'Receipt';
+          receiptHeader.append(heading);
+        }
+        container.querySelectorAll('tbody tr').forEach((row, index) => {
+          const button = document.createElement('button');
+          button.className = 'btn btn-sm btn-outline-secondary';
+          button.textContent = 'Print receipt';
+          button.addEventListener('click', () => Utils.printTransferReceipt(transfers[index]));
+          row.insertCell().append(button);
+        });
+      } catch (error) {
+        container.textContent = error.message || 'Unable to load waste deliveries.';
+      }
+    }
+
+    document.getElementById('deliveryCollection')?.addEventListener('change', event => {
+      const option = event.currentTarget.selectedOptions[0];
+      const weight = Number(option?.dataset.weight || 0);
+      document.getElementById('deliveryWeight').value = weight > 0 ? weight : '';
+    });
+
+    document.getElementById('wasteDeliveryForm')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const alert = document.getElementById('deliveryFormAlert');
+      const button = event.currentTarget.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        const payload = {
+          collection_id: Number(document.getElementById('deliveryCollection').value),
+          disposal_center_id: Number(document.getElementById('deliveryCenter').value),
+          weight_kg: Number(document.getElementById('deliveryWeight').value),
+          notes: document.getElementById('deliveryNotes').value.trim() || null,
+        };
+        try {
+          await Utils.apiCall('/collector/transfers', 'POST', payload);
+        } catch (error) {
+          if (error.code !== 'disposal_center_capacity_exceeded') throw error;
+          alert.className = 'alert alert-warning mt-3 mb-0';
+          alert.textContent = I18n.t('collector.delivery.capacity_warning', {
+            capacity: Number(error.details?.capacity_kg || 0).toFixed(2),
+            projected: Number(error.details?.projected_kg || 0).toFixed(2),
+          });
+          const confirmed = await Utils.confirm({
+            title: I18n.t('collector.delivery.capacity_title'),
+            message: alert.textContent,
+            confirmText: I18n.t('collector.delivery.confirm_over'),
+            cancelText: I18n.t('common.cancel'),
+          });
+          if (!confirmed) return;
+          await Utils.apiCall('/collector/transfers', 'POST', { ...payload, confirm_over_capacity: true });
+        }
+        Utils.toast('Waste delivery recorded.', 'success');
+        document.getElementById('deliveryNotes').value = '';
+        await loadWasteDeliveries();
+      } catch (error) {
+        alert.className = 'alert alert-danger mt-3 mb-0';
+        alert.textContent = error.message || 'Unable to record delivery.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    // ════════════════════════════════════════
+    //  ASSIGNED REPORTS
+    // ════════════════════════════════════════
+    async function loadAssignedReports() {
+      const container = document.getElementById('assignedReportsContainer');
+      // Collector can only see reports assigned to them (enforced by backend)
+      try {
+        const res = await Utils.apiCall('/collector/reports');
+        const reports = res.data || [];
+        container.querySelectorAll('img[data-photo-object-url]').forEach(image => {
+          URL.revokeObjectURL(image.dataset.photoObjectUrl);
+        });
+
+        if (!reports.length) {
+          container.innerHTML = '<div class="alert alert-info">No reports currently assigned to you.</div>';
+          return;
+        }
+
+        container.innerHTML = reports.map(r => {
+          const ref = `RPT-${String(r.id).padStart(3, '0')}`;
+          return `
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div>
+                <code class="text-success">${ref}</code>
+            <span class="badge bg-primary ms-2">${Utils.escapeHtml(r.status.replace('_', ' '))}</span>
+            <span class="badge bg-light text-dark border ms-1">${Utils.escapeHtml(r.priority)}</span>
+              </div>
+            </div>
+          <h6 class="fw-bold mb-1">${Utils.escapeHtml(r.issue_type.replace(/_/g, ' '))}</h6>
+            <div class="small text-muted">
+            <i class="fa-solid fa-location-dot me-1 text-success"></i>${Utils.escapeHtml(r.location_description)}
+            <span class="ms-3"><i class="fa-solid fa-calendar me-1"></i>${Utils.escapeHtml(r.created_at?.substring(0, 10))}</span>
+            </div>
+          <p class="small mt-2 mb-0">${Utils.escapeHtml(r.description)}</p>
+            ${r.has_photo ? `
+              <div class="mt-3">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-toggle-report-photo="${Number(r.id)}" aria-expanded="false">
+                  <i class="fa-solid fa-image me-1" aria-hidden="true"></i>${I18n.t('collector.reports.view_photo')}
+                </button>
+                <div class="mt-2 d-none" data-report-photo-panel="${Number(r.id)}">
+                  <img class="img-fluid rounded border" style="max-height: 55vh; object-fit: contain" alt="${I18n.t('collector.reports.photo_alt', { ref })}" />
+                </div>
+              </div>` : ''}
+            ${r.status === 'in_progress' ? `
+              <div class="mt-3 d-flex gap-2">
+                <button class="btn btn-success btn-sm" data-resolve-report="${Number(r.id)}">Resolve report</button>
+                <button class="btn btn-outline-danger btn-sm" data-reject-report="${Number(r.id)}">Reject report</button>
+              </div>` : ''}
+          </div>
+        </div>`;
+        }).join('');
+        container.querySelectorAll('[data-resolve-report]').forEach(button => button.addEventListener('click', () => {
+          resolveAssignedReport(Number(button.dataset.resolveReport));
+        }));
+        container.querySelectorAll('[data-reject-report]').forEach(button => button.addEventListener('click', () => {
+          rejectAssignedReport(Number(button.dataset.rejectReport));
+        }));
+        container.querySelectorAll('[data-toggle-report-photo]').forEach(button => button.addEventListener('click', async () => {
+          const reportId = Number(button.dataset.toggleReportPhoto);
+          const panel = container.querySelector(`[data-report-photo-panel="${reportId}"]`);
+          const image = panel?.querySelector('img');
+          if (!panel || !image) return;
+          const willShow = panel.classList.contains('d-none');
+          panel.classList.toggle('d-none', !willShow);
+          button.setAttribute('aria-expanded', String(willShow));
+          button.lastChild.textContent = I18n.t(willShow ? 'collector.reports.hide_photo' : 'collector.reports.view_photo');
+          if (willShow && !image.dataset.loaded) {
+            button.disabled = true;
+            try {
+              await Utils.loadReportPhoto(reportId, image);
+              image.dataset.loaded = 'true';
+            } finally {
+              button.disabled = false;
+            }
+          }
+        }));
+      } catch (err) {
+        container.innerHTML = `<div class="alert alert-danger">${Utils.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function refreshNotificationCount() {
+      try {
+        const result = await Utils.apiCall('/notifications/unread-count');
+        const badge = document.getElementById('notificationCount');
+        badge.textContent = result.unread_count;
+        badge.classList.toggle('d-none', Number(result.unread_count) === 0);
+      } catch { }
+    }
+
+    async function loadNotifications() {
+      const container = document.getElementById('notificationsContainer');
+      try {
+        const result = await Utils.apiCall('/notifications');
+        const notifications = result.data || [];
+        container.innerHTML = notifications.length ? notifications.map(item => `
+          <div class="card border-0 shadow-sm mb-2 ${item.read_at ? '' : 'border-start border-4 border-success'}">
+            <div class="card-body d-flex justify-content-between gap-3">
+              <div><h6 class="fw-bold mb-1">${escapeNotificationText(item.title)}</h6><p class="small mb-1">${escapeNotificationText(item.message)}</p>
+                <small class="text-muted">${escapeNotificationText(item.created_at || '')}</small></div>
+              ${item.read_at ? '' : `<button class="btn btn-sm btn-outline-success" data-read-notification="${Number(item.id)}">Mark read</button>`}
+            </div>
+          </div>`).join('') : '<div class="alert alert-info">No notifications yet.</div>';
+        container.querySelectorAll('[data-read-notification]').forEach(button => button.addEventListener('click', async () => {
+          try {
+            await Utils.apiCall(`/notifications/${button.dataset.readNotification}/read`, 'PATCH');
+            loadNotifications();
+            refreshNotificationCount();
+          } catch (err) { Utils.toast(err.message, 'danger'); }
+        }));
+        refreshNotificationCount();
+      } catch (err) {
+        container.innerHTML = `<div class="alert alert-danger">${Utils.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function escapeNotificationText(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[character]));
+    }
+
+    document.getElementById('markAllNotificationsRead')?.addEventListener('click', async () => {
+      try {
+        await Utils.apiCall('/notifications/mark-all-read', 'POST');
+        loadNotifications();
+      } catch (err) { Utils.toast(err.message, 'danger'); }
+    });
+
+    async function resolveAssignedReport(reportId) {
+      const input = await Utils.dialog({
+        title: 'Resolve report',
+        fields: [{ name: 'notes', label: 'Describe how this report was resolved', type: 'textarea', required: true, maxLength: 2000 }],
+        confirmText: 'Resolve',
+      });
+      if (!input) return;
+      try {
+        await Utils.apiCall(`/reports/${reportId}/resolve`, 'PATCH', { resolution_notes: input.notes });
+        Utils.toast('Report resolved.', 'success');
+        loadAssignedReports();
+      } catch (err) {
+        Utils.toast(err.message, 'danger');
+      }
+    }
+
+    async function rejectAssignedReport(reportId) {
+      const input = await Utils.dialog({
+        title: 'Reject report',
+        fields: [{ name: 'reason', label: 'Why can this report not be actioned?', type: 'textarea', required: true, maxLength: 1000 }],
+        confirmText: 'Reject',
+      });
+      if (!input) return;
+      try {
+        await Utils.apiCall(`/reports/${reportId}/reject`, 'PATCH', { rejection_reason: input.reason });
+        Utils.toast('Report rejected.', 'success');
+        loadAssignedReports();
+      } catch (err) {
+        Utils.toast(err.message, 'danger');
+      }
+    }
+
+    // ════════════════════════════════════════
+    //  HISTORY
+    // ════════════════════════════════════════
+    async function loadHistory(page = 1) {
+      const requested = Number(page) || 1;
+      const tbody = document.getElementById('historyTableBody');
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading…</td></tr>';
+
+      try {
+        // Paginated history endpoint scoped to the signed-in collector.
+        const result = await Utils.apiCall(`/collector/history?per_page=20&page=${requested}`);
+        const hist = result.data || [];
+
+        if (!hist.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No collection history yet.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = hist.map(c => `
+      <tr>
+        <td>${c.collected_at?.substring(0, 10)}</td>
+        <td><code>${Utils.escapeHtml(c.bin?.bin_code || '—')}</code></td>
+        <td>${Utils.escapeHtml(c.bin?.location_description || '—')}</td>
+        <td>${c.fill_level_at_collection ?? '—'}%</td>
+        <td>${c.waste_weight_kg ?? '—'}</td>
+        <td>${Utils.escapeHtml(c.notes || '—')}</td>
+      </tr>`).join('');
+        Utils.pagination({
+          after: tbody.closest('table'),
+          page: Number(result.current_page) || requested,
+          lastPage: Number(result.last_page) || 1,
+          onPage: next => loadHistory(next),
+        });
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger">${Utils.escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    // ════════════════════════════════════════
+    //  PROFILE
+    // ════════════════════════════════════════
+    function loadProfile() {
+      const u = collectorUser;
+      if (!u) return;
+      const initials = ((u.name || u.first_name || '?')[0] + (u.last_name || '')[0]).toUpperCase();
+      document.getElementById('colAvatar').textContent = initials;
+      document.getElementById('colProfileName').textContent = u.name || `${u.first_name || ''} ${u.last_name || ''}`;
+      document.getElementById('colProfileZone').textContent = u.zone || 'Unassigned';
+      document.getElementById('colProfileDetails').innerHTML = `
+    <div class="mb-2"><i class="fa-solid fa-envelope me-2 text-primary"></i>${Utils.escapeHtml(u.email)}</div>
+    <div class="mb-2"><i class="fa-solid fa-phone me-2 text-primary"></i>${Utils.escapeHtml(u.phone || '—')}</div>
+    <div><i class="fa-solid fa-map-pin me-2 text-primary"></i>${Utils.escapeHtml(u.zone || '—')}</div>`;
+
+      fetchCollectorDashboard().then(res => {
+        const total = (res.route?.bins || []).length;
+        const today = res.today_collections || 0;
+        const remainingOnRoute = Number.isFinite(res.remaining_today) ? res.remaining_today : total;
+        document.getElementById('colPerfStats').innerHTML = `
+      <div class="col-4 text-center"><h4 class="fw-bold text-primary">${total}</h4><small class="text-muted">Bins on Route</small></div>
+      <div class="col-4 text-center"><h4 class="fw-bold text-success">${today}</h4><small class="text-muted">Today's Collections</small></div>
+      <div class="col-4 text-center"><h4 class="fw-bold text-warning">${remainingOnRoute}</h4><small class="text-muted">Remaining</small></div>`;
+      }).catch(() => {
+        document.getElementById('colPerfStats').innerHTML = '<p class="text-muted small">Stats unavailable.</p>';
+      });
+    }
+
+    // ── Init ──────────────────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+      const nameEl = document.getElementById('collectorName');
+      if (nameEl) nameEl.textContent = collectorUser?.name || collectorUser?.first_name || 'Collector';
+      loadRoute();
+      refreshNotificationCount();
+    });
+
+    // ════════════════════════════════════════
+    //  OFFLINE / SYNC
+    // ════════════════════════════════════════
+
+    // Initialise IndexedDB and wire up online/offline events.
+    const offlineReady = OfflineStore.init().then(() => {
+      _updateOfflineBanner(!navigator.onLine);
+      return OfflineStore.pendingCount();
+    }).then(count => {
+      _updateQueueBadge(count);
+    }).catch(err => {
+      console.warn('OfflineStore.init failed:', err.message);
+    });
+
+    window.addEventListener('swk:offline-status', (e) => {
+      _updateOfflineBanner(!e.detail.online);
+    });
+
+    window.addEventListener('swk:pending-count', (e) => {
+      _updateQueueBadge(e.detail.count);
+    });
+
+    window.addEventListener('swk:sync-complete', (e) => {
+      const { synced, conflicts, failed } = e.detail;
+      if (synced > 0 || conflicts > 0 || failed > 0) {
+        const parts = [];
+        if (synced > 0) { parts.push(I18n.t('collector.offline.synced_count', { count: synced })); }
+        if (conflicts > 0) { parts.push(I18n.t('collector.offline.conflict_count', { count: conflicts })); }
+        if (failed > 0) { parts.push(I18n.t('collector.offline.failed_count', { count: failed })); }
+        Utils.toast(I18n.t('collector.offline.sync_complete', { summary: parts.join(', ') }), conflicts > 0 || failed > 0 ? 'warning' : 'success');
+        // Refresh checklist after a successful sync so progress updates.
+        if (synced > 0) { loadChecklist(); loadRoute(); }
+      }
+    });
+
+    function _updateOfflineBanner(isOffline) {
+      const banner = document.getElementById('offlineBanner');
+      if (banner) { banner.classList.toggle('d-none', !isOffline); }
+    }
+
+    function _updateQueueBadge(count) {
+      const badge = document.getElementById('offlineQueueBadge');
+      if (!badge) { return; }
+      badge.textContent = count;
+      badge.classList.toggle('d-none', count === 0);
+    }
+
+    // Called when the user opens the Offline Queue section.
+    async function loadOfflineQueue() {
+      const container = document.getElementById('offlineQueueContainer');
+      if (!container) { return; }
+      container.innerHTML = '<div class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading…</div>';
+
+      try {
+        const records = await OfflineStore.getAllCollections();
+        if (!records.length) {
+          container.innerHTML = `<div class="alert alert-success"><i class="fa-solid fa-check-circle me-2"></i>${I18n.t('collector.offline.empty')}</div>`;
+          return;
+        }
+
+        const statusBadge = (s) => ({
+          pending: `<span class="badge bg-warning text-dark">${I18n.t('collector.offline.status.pending')}</span>`,
+          synced: `<span class="badge bg-success">${I18n.t('collector.offline.status.synced')}</span>`,
+          conflict: `<span class="badge bg-danger">${I18n.t('collector.offline.status.conflict')}</span>`,
+          failed: `<span class="badge bg-secondary">${I18n.t('collector.offline.status.failed')}</span>`,
+        }[s] || `<span class="badge bg-light text-dark">${s}</span>`);
+
+        const wasteIcon = (t) => ({
+          general: '🗑️', recyclable: '♻️', organic: '🌿', hazardous: '⚠️',
+        }[t] || '🗑️');
+
+        container.innerHTML = `
+          <div class="card border-0 shadow-sm">
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-custom mb-0">
+                  <thead>
+                    <tr>
+                      <th>${I18n.t('collector.offline.recorded_at')}</th><th>${I18n.t('collector.offline.bin')}</th><th>${I18n.t('collector.offline.waste_type')}</th>
+                      <th>${I18n.t('collector.offline.weight')}</th><th>${I18n.t('collector.offline.status')}</th><th>${I18n.t('collector.offline.message')}</th><th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${records.map(r => `
+                      <tr>
+                        <td class="small">${Utils.escapeHtml((r.collected_at || r.queued_at || '').substring(0, 16).replace('T', ' '))}</td>
+                        <td><code>${Utils.escapeHtml(r.bin_code || String(r.bin_id))}</code></td>
+                        <td>${wasteIcon(r.waste_type)} ${Utils.escapeHtml(r.waste_type || '—')}</td>
+                        <td>${r.waste_weight_kg != null ? Number(r.waste_weight_kg).toFixed(1) + ' kg' : '—'}</td>
+                        <td>${statusBadge(r.sync_status)}</td>
+                        <td class="small text-muted">${Utils.escapeHtml(r.conflict_msg || r.error_msg || '')}</td>
+                        <td>
+                          ${r.sync_status === 'failed' ? `<button class="btn btn-sm btn-outline-primary me-1" data-retry-local="${Number(r.local_id)}" title="${I18n.t('collector.offline.retry')}"><i class="fa-solid fa-rotate-right me-1"></i>${I18n.t('collector.offline.retry')}</button>` : ''}
+                          ${(r.sync_status === 'conflict' || r.sync_status === 'failed' || r.sync_status === 'synced')
+            ? `<button class="btn btn-sm btn-outline-danger" data-dismiss-local="${Number(r.local_id)}" title="${I18n.t('collector.offline.remove')}"><i class="fa-solid fa-trash"></i></button>` : ''}
+                        </td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>`;
+
+        container.querySelectorAll('[data-dismiss-local]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            await OfflineStore.dismissRecord(Number(btn.dataset.dismissLocal));
+            Utils.toast(I18n.t('collector.offline.removed'), 'success');
+            loadOfflineQueue();
+          });
+        });
+        container.querySelectorAll('[data-retry-local]').forEach(btn => btn.addEventListener('click', async () => {
+          try {
+            const queued = await OfflineStore.retryRecord(Number(btn.dataset.retryLocal));
+            if (!queued) return;
+            Utils.toast(I18n.t('collector.offline.retry_ready'), 'info');
+            if (navigator.onLine) renderSyncResult(await OfflineStore.sync());
+            else loadOfflineQueue();
+          } catch { Utils.toast(I18n.t('collector.offline.retry_error'), 'danger'); }
+        }));
+      } catch (err) {
+        container.innerHTML = `<div class="alert alert-danger">${Utils.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    // Called by the "Sync now" button and shown after a sync returns.
+    let lastSyncResult = null;
+    function renderSyncResult(result, refreshQueue = true) {
+      const el = document.getElementById('syncResultAlert');
+      if (!el) { return; }
+      lastSyncResult = result;
+      const { synced, conflicts, failed } = result;
+      if (synced === 0 && conflicts === 0 && failed === 0) {
+        el.className = 'alert alert-success mb-3';
+        el.textContent = I18n.t('collector.offline.sync_empty');
+      } else {
+        const hasIssues = conflicts > 0 || failed > 0;
+        el.className = `alert ${hasIssues ? 'alert-warning' : 'alert-success'} mb-3`;
+        const parts = [];
+        if (synced > 0) { parts.push(I18n.t('collector.offline.synced_count', { count: synced })); }
+        if (conflicts > 0) { parts.push(I18n.t('collector.offline.conflict_count', { count: conflicts })); }
+        if (failed > 0) { parts.push(I18n.t('collector.offline.failed_count', { count: failed })); }
+        el.textContent = parts.join(' · ');
+      }
+      el.classList.remove('d-none');
+      if (refreshQueue) loadOfflineQueue();
+    }
+
+    window.addEventListener('swk:locale-changed', () => {
+      if (!document.getElementById('section-offline')?.classList.contains('d-none')) loadOfflineQueue();
+      if (lastSyncResult) renderSyncResult(lastSyncResult, false);
+    });
+
+    // Load offline queue when section becomes active.
+    document.querySelectorAll('[data-section]').forEach(link => {
+      link.addEventListener('click', () => {
+        if (link.dataset.section === 'offline') { loadOfflineQueue(); }
+      });
+    });
+
+    // ── Enrich checklist open with waste type ─────────────────────────────
+    // loadChecklist() already calls openCollectModal; we patch bins to carry
+    // their waste_type through the data attribute for pre-fill.
+  </script>
+  <script src="../js/collector-reports.js"></script>
+</body>
+
+</html>

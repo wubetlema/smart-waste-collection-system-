@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; base-uri 'self'; form-action 'self'; script-src 'self' 'sha256-rZw4hCVc3ahpt2bGM1/7I2JIVNDdjfX9EEJi2QEdxaU=' 'sha256-V6B+NG2L3dXu1BcjbRAo7XnfW+R4eGY/+aW0j9FT7no=' 'unsafe-hashes' 'sha256-ALqXOgEosJZ7y6wu0LSDSlTZvsR54UHknUjT+SfZnrE=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self'; object-src 'none'; frame-ancestors 'none'" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Citizen Dashboard – SmartWaste Kombolcha</title>
+  <link rel="stylesheet" href="../vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="../vendor/fontawesome/css/all.min.css" />
+  <link rel="stylesheet" href="../vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand d-flex align-items-center gap-2">
+      <i class="fa-solid fa-recycle text-success fs-4"></i>
+      <span class="text-white fw-bold sidebar-text">SmartWaste</span>
+    </div>
+    <nav class="sidebar-nav mt-3">
+      <ul class="list-unstyled">
+        <li><a href="#" class="nav-link active" data-section="home"><i class="fa-solid fa-house"></i><span
+              class="sidebar-text" data-i18n="citizen.sidebar.home">Home</span></a></li>
+        <li><a href="#" class="nav-link" data-section="report"><i class="fa-solid fa-flag"></i><span
+              class="sidebar-text" data-i18n="citizen.sidebar.report">Report Issue</span></a></li>
+        <li><a href="#" class="nav-link" data-section="my-reports"><i class="fa-solid fa-list"></i><span
+              class="sidebar-text" data-i18n="citizen.sidebar.my_reports">My Reports</span></a></li>
+        <li><a href="#" class="nav-link" data-section="nearby"><i class="fa-solid fa-location-dot"></i><span
+              class="sidebar-text" data-i18n="citizen.sidebar.nearby">Nearby Bins</span></a></li>
+        <li><a href="#" class="nav-link" data-section="schedule"><i class="fa-solid fa-calendar"></i><span
+              class="sidebar-text" data-i18n="citizen.sidebar.schedule">Schedule</span></a></li>
+        <li><a href="#" class="nav-link" data-section="notifications"><i class="fa-solid fa-bell"></i><span class="sidebar-text">Notifications</span></a></li>
+        <li><a href="#" class="nav-link" data-section="profile"><i class="fa-solid fa-user"></i><span
+              class="sidebar-text" data-i18n="citizen.sidebar.profile">My Profile</span></a></li>
+        <li><a href="#" class="nav-link" data-section="tips"><i class="fa-solid fa-leaf"></i><span class="sidebar-text"
+              data-i18n="citizen.sidebar.tips">Eco Tips</span></a></li>
+      </ul>
+      <div class="border-top border-secondary mt-4 pt-3 mx-3">
+        <a href="#" class="nav-link text-danger" id="logoutBtn">
+          <i class="fa-solid fa-right-from-bracket"></i><span class="sidebar-text">Logout</span>
+        </a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-content" id="mainContent">
+    <div class="top-navbar d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-light btn-sm" id="toggleSidebar" aria-label="Toggle navigation" aria-controls="sidebar"
+          aria-expanded="false">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <span class="fw-semibold small">
+          Welcome, <span id="citizenName">…</span>
+          <span class="badge bg-secondary ms-1 small" id="citizenZone"></span>
+        </span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-success-subtle text-success">Citizen</span>
+        <button class="btn btn-outline-danger btn-sm" id="logoutBtn2">Logout</button>
+      </div>
+    </div>
+
+    <div class="p-4">
+
+      <!-- ═══════════════════════════════════════
+         HOME
+    ════════════════════════════════════════ -->
+      <div id="section-home">
+        <h5 class="fw-bold mb-4">Your Zone Overview</h5>
+
+        <!-- Quick cards -->
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm bg-success text-white p-4">
+              <i class="fa-solid fa-calendar-check fa-2x mb-2 opacity-75"></i>
+              <h6 class="fw-bold mb-1">Next Pickup</h6>
+              <p class="mb-0 opacity-90" id="nextPickup">Loading…</p>
+              <small class="opacity-75" id="nextPickupZone"></small>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm bg-primary text-white p-4">
+              <i class="fa-solid fa-trash-can fa-2x mb-2 opacity-75"></i>
+              <h6 class="fw-bold mb-1">Nearest Full Bin</h6>
+              <p class="mb-0 opacity-90" id="nearestBin">Loading…</p>
+              <small class="opacity-75" id="nearestBinDist"></small>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm bg-warning text-dark p-4">
+              <i class="fa-solid fa-flag fa-2x mb-2 opacity-75"></i>
+              <h6 class="fw-bold mb-1">Your Reports</h6>
+              <p class="mb-0" id="reportSummary">Loading…</p>
+              <small id="reportSubtext"></small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Week schedule strip -->
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h6 class="fw-bold mb-3">
+              <i class="fa-solid fa-calendar-days me-2 text-success"></i>
+              Weekly Pickup Schedule
+            </h6>
+            <div class="d-flex flex-wrap gap-2" id="weekScheduleStrip"></div>
+          </div>
+        </div>
+
+        <!-- Eco tip -->
+        <div class="card border-0 shadow-sm bg-success-subtle p-4">
+          <div class="d-flex align-items-center gap-3">
+            <i class="fa-solid fa-lightbulb fa-2x text-success" aria-hidden="true"></i>
+            <div>
+              <h6 class="fw-bold mb-1 text-success">Eco Tip of the Day</h6>
+              <p class="mb-0 small" id="ecoTip">Loading…</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+         REPORT ISSUE
+    ════════════════════════════════════════ -->
+      <div id="section-report" class="d-none">
+        <h5 class="fw-bold mb-4">
+          <i class="fa-solid fa-flag me-2 text-warning"></i>Report a Waste Issue
+        </h5>
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <div id="reportFormAlert" class="alert d-none" role="alert" aria-live="assertive"></div>
+
+            <form id="reportForm" novalidate>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="issueType">Issue Type <span
+                      class="text-danger">*</span></label>
+                  <select class="form-select" id="issueType" required>
+                    <option value="">Select issue type</option>
+                    <option value="overflowing_bin">Overflowing Bin</option>
+                    <option value="missed_pickup">Missed Pickup</option>
+                    <option value="illegal_dumping">Illegal Dumping</option>
+                    <option value="damaged_bin">Damaged Bin</option>
+                    <option value="bad_odor">Bad Odor</option>
+                    <option value="other">Other</option>
+                  </select>
+                  <div class="invalid-feedback" id="issue_typeError"></div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="issuePriority">Priority</label>
+                  <select class="form-select" id="issuePriority">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold" for="issueLocation">Location <span
+                      class="text-danger">*</span></label>
+                  <input type="text" class="form-control" id="issueLocation"
+                    placeholder="e.g., Near Kebele 03 Primary School, Zone 3" required maxlength="255" />
+                  <div class="invalid-feedback" id="location_descriptionError"></div>
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold" for="issueDesc">Description <span
+                      class="text-danger">*</span></label>
+                  <textarea class="form-control" id="issueDesc" rows="4"
+                    placeholder="Describe the issue in detail (what, when, how severe)…" required
+                    maxlength="2000"></textarea>
+                  <div class="form-text text-end"><span id="descCount">0</span>/2000</div>
+                  <div class="invalid-feedback" id="descriptionError"></div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="issueBinId">Nearby bin (optional)</label>
+                  <select class="form-select" id="issueBinId">
+                    <option value="">No specific bin</option>
+                  </select>
+                  <div class="form-text" id="reportBinHelp">Choose a bin if the report is about a specific one.</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="issuePhoto">Photo (optional)</label>
+                  <input type="file" class="form-control" id="issuePhoto" accept="image/jpeg,image/png,image/webp" />
+                  <div class="form-text">JPEG/PNG/WebP, max 5 MB</div>
+                </div>
+                <div class="col-12">
+                  <button type="submit" class="btn btn-success px-4" id="submitReportBtn">
+                    <i class="fa-solid fa-paper-plane me-2"></i>Submit Report
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+         MY REPORTS — full workflow tracking
+    ════════════════════════════════════════ -->
+      <div id="section-my-reports" class="d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h5 class="fw-bold mb-0">My Reports</h5>
+          <div class="d-flex flex-wrap gap-2">
+            <select class="form-select form-select-sm w-auto" id="reportFilter" aria-label="Report filter">
+              <option value="">All Status</option>
+              <option value="pending" data-i18n="report.status.pending">Pending</option>
+              <option value="in_progress" data-i18n="report.status.in_progress">In Progress</option>
+              <option value="resolved" data-i18n="report.status.resolved">Resolved</option>
+              <option value="rejected" data-i18n="report.status.rejected">Rejected</option>
+            </select>
+            <select class="form-select form-select-sm w-auto" id="reportPriorityFilter" aria-label="Report priority">
+              <option value="" data-i18n="report.filter.all_priorities">All priorities</option><option value="low" data-i18n="report.priority.low">Low</option><option value="medium" data-i18n="report.priority.medium">Medium</option><option value="high" data-i18n="report.priority.high">High</option>
+            </select>
+            <label class="small"><span data-i18n="report.filter.from">From date</span><input type="date" class="form-control form-control-sm" id="reportFromFilter" /></label>
+            <label class="small"><span data-i18n="report.filter.to">To date</span><input type="date" class="form-control form-control-sm" id="reportToFilter" /></label>
+            <button class="btn btn-outline-success btn-sm" onclick="loadMyReports()">
+              <i class="fa-solid fa-rotate-right"></i>
+            </button>
+          </div>
+        </div>
+        <div id="myReportsContainer"></div>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+         NEARBY BINS
+    ════════════════════════════════════════ -->
+      <div id="section-nearby" class="d-none">
+        <h5 class="fw-bold mb-4">Nearby Bins</h5>
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body">
+                <h6 class="fw-bold mb-3"><i class="fa-solid fa-map-location-dot me-2 text-success"></i>Bin Map</h6>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <select id="nearbyStatusFilter" class="form-select form-select-sm" style="max-width:180px"
+                    aria-label="Filter bins by status">
+                    <option value="">All statuses</option>
+                    <option value="active">Active</option>
+                    <option value="full">Full</option>
+                    <option value="damaged">Damaged</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                  <select id="nearbyRadius" class="form-select form-select-sm" style="max-width:150px"
+                    aria-label="Nearby search radius">
+                    <option value="2">Within 2 km</option>
+                    <option value="5" selected>Within 5 km</option>
+                    <option value="10">Within 10 km</option>
+                    <option value="25">Within 25 km</option>
+                  </select>
+                  <button type="button" class="btn btn-sm btn-outline-success" id="useMyLocation"><i
+                      class="fa-solid fa-location-crosshairs me-1"></i>Use my location</button>
+                </div>
+                <div id="nearbySearchMessage" class="form-text mb-2">Showing bins in your zone. Choose “Use my location”
+                  to sort by distance.</div>
+                <div id="citizenMap" style="height:350px;border-radius:12px;"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body">
+                <h6 class="fw-bold mb-3">Bins in Your Zone</h6>
+                <div id="nearbyBinsList"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+         SCHEDULE
+    ════════════════════════════════════════ -->
+      <div id="section-notifications" class="d-none">
+        <h5 class="fw-bold mb-3">Notification History</h5>
+        <div id="citizenNotificationHistory" aria-live="polite"></div>
+        <div id="citizenNotificationPages" class="mt-3"></div>
+      </div>
+      <div id="section-schedule" class="d-none">
+        <h5 class="fw-bold mb-4">Collection Schedule</h5>
+        <div class="row g-3" id="fullScheduleGrid"></div>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+         PROFILE
+    ════════════════════════════════════════ -->
+      <div id="section-profile" class="d-none">
+        <h5 class="fw-bold mb-4">My Profile</h5>
+        <div class="row g-4">
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-4 text-center">
+              <div
+                class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3 fw-bold fs-3"
+                id="profileAvatar" style="width:80px;height:80px;">?</div>
+              <h5 class="fw-bold" id="profileName">—</h5>
+              <p class="text-muted small">Citizen · <span id="profileZone">—</span></p>
+              <span class="badge bg-success mb-3">Active</span>
+              <div class="text-start small" id="profileDetails"></div>
+              <div class="d-grid gap-2 mt-3">
+                <button type="button" class="btn btn-outline-success btn-sm" data-profile-edit><i
+                    class="fa-solid fa-pen me-1" aria-hidden="true"></i>Edit profile</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-password-change><i
+                    class="fa-solid fa-key me-1" aria-hidden="true"></i>Change password</button>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-8">
+            <div class="card border-0 shadow-sm p-4">
+              <h6 class="fw-bold mb-3">Report Activity</h6>
+              <div class="row g-3" id="profileStats"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+         ECO TIPS
+    ════════════════════════════════════════ -->
+      <div id="section-tips" class="d-none">
+        <h5 class="fw-bold mb-4">Eco Tips & Recycling Guide</h5>
+        <div class="row g-4" id="tipsGrid"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══ REPORT DETAIL MODAL ═══ -->
+  <div class="modal fade" id="reportDetailModal" tabindex="-1" aria-labelledby="reportDetailTitle">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="reportDetailTitle">Report Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="reportDetailBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="../vendor/leaflet/leaflet.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    // ── Auth guard ────────────────────────────────────────────────────────
+    (function () {
+      const user = Utils.getUser();
+      const token = Utils.getToken();
+      if (!token || !user || user.role !== 'citizen') {
+        window.location.href = 'login.html';
+      }
+    })();
+
+    const user = Utils.getUser();
+
+    // ── Sidebar nav ───────────────────────────────────────────────────────
+    document.querySelectorAll('.sidebar-nav .nav-link[data-section]').forEach(link => {
+      link.addEventListener('click', e => {
+        e.preventDefault();
+        const sec = link.getAttribute('data-section');
+        document.querySelectorAll('[id^="section-"]').forEach(s => s.classList.add('d-none'));
+        document.getElementById('section-' + sec).classList.remove('d-none');
+        document.querySelectorAll('.sidebar-nav .nav-link').forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+        if (window.matchMedia('(max-width: 768px)').matches) {
+          document.getElementById('sidebar').classList.remove('mobile-open');
+          document.getElementById('toggleSidebar').setAttribute('aria-expanded', 'false');
+        }
+        loadSection(sec);
+      });
+    });
+
+    document.getElementById('toggleSidebar').addEventListener('click', event => {
+      const sidebar = document.getElementById('sidebar');
+      if (window.matchMedia('(max-width: 768px)').matches) {
+        const isOpen = sidebar.classList.toggle('mobile-open');
+        event.currentTarget.setAttribute('aria-expanded', String(isOpen));
+        return;
+      }
+      sidebar.classList.toggle('collapsed');
+      document.getElementById('mainContent').classList.toggle('expanded');
+      event.currentTarget.setAttribute('aria-expanded', String(sidebar.classList.contains('collapsed')));
+    });
+
+    // Keep the displayed profile in sync after the user edits it
+    window.addEventListener('swk:profile-updated', event => {
+      Object.assign(user, event.detail);
+      loadProfile();
+    });
+
+    // ── Logout ────────────────────────────────────────────────────────────
+    ['logoutBtn', 'logoutBtn2'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', async e => {
+        e.preventDefault();
+        try { await Utils.apiCall('/auth/logout', 'POST'); } catch { }
+        Utils.clearAuth();
+        window.location.href = 'login.html';
+      });
+    });
+
+    // ── Section loader ────────────────────────────────────────────────────
+    function loadSection(sec) {
+      if (sec === 'home') loadHome();
+      if (sec === 'report') prepareReportForm();
+      if (sec === 'my-reports') loadMyReports();
+      if (sec === 'nearby') loadNearbyBins();
+      if (sec === 'schedule') loadSchedule();
+      if (sec === 'profile') loadProfile();
+      if (sec === 'tips') loadTips();
+    }
+
+    // ════════════════════════════════════════
+    //  HOME
+    // ════════════════════════════════════════
+    const ECO_TIPS = [
+      'Separate organic, recyclable, and general waste before placing them in bins.',
+      'Rinse containers before placing them in recycling bins — it helps the sorting process.',
+      'Reduce food waste by planning meals ahead. Leftovers can be composted.',
+      'Never burn waste. It causes air pollution and health problems in Kombolcha.',
+      'Use reusable bags when shopping to reduce plastic waste.',
+      'Support the monthly community cleanup in your kebele.',
+      'Report overflowing bins immediately — it helps collectors prioritise.',
+      'Hazardous materials like batteries should never go in regular bins.',
+    ];
+
+    const WEEKDAYS = [
+      ['Mon', 'monday'], ['Tue', 'tuesday'], ['Wed', 'wednesday'], ['Thu', 'thursday'],
+      ['Fri', 'friday'], ['Sat', 'saturday'], ['Sun', 'sunday'],
+    ];
+
+    async function loadHome() {
+      // Eco tip
+      document.getElementById('ecoTip').textContent =
+        ECO_TIPS[Math.floor(Math.random() * ECO_TIPS.length)];
+
+      // Week schedule strip uses the same zone-scoped schedule as the API.
+      const scheduleStrip = document.getElementById('weekScheduleStrip');
+      scheduleStrip.textContent = 'Loading schedule…';
+      try {
+        const response = await Utils.apiCall('/schedules');
+        const schedules = response.data || [];
+        scheduleStrip.innerHTML = WEEKDAYS.map(([label, day]) => {
+          const times = schedules.filter(item => item.day_of_week === day)
+            .map(item => String(item.pickup_time || '').slice(0, 5));
+          const pickup = times.length > 0;
+          return `<span class="badge rounded-pill px-3 py-2 ${pickup ? 'bg-success' : 'bg-secondary'}" style="font-size:.8rem;">${label} ${pickup ? '✓ ' + Utils.escapeHtml([...new Set(times)].join(', ')) : '—'}</span>`;
+        }).join('');
+      } catch {
+        scheduleStrip.textContent = 'Schedule unavailable';
+      }
+
+      // Reports summary from API
+      try {
+        const res = await Utils.apiCall('/reports');
+        const reports = res.data || [];
+        const pending = reports.filter(r => r.status === 'pending').length;
+        const resolved = reports.filter(r => r.status === 'resolved').length;
+        document.getElementById('reportSummary').textContent = `${reports.length} total report${reports.length !== 1 ? 's' : ''}`;
+        document.getElementById('reportSubtext').textContent = `${pending} pending · ${resolved} resolved`;
+      } catch {
+        document.getElementById('reportSummary').textContent = '—';
+      }
+
+      // Nearest bin from API
+      try {
+        const res = await Utils.apiCall('/dashboard/citizen');
+        const bins = res.nearby_bins || [];
+        if (res.next_pickup) {
+          const pickupDate = new Date(`${res.next_pickup.date}T12:00:00`);
+          document.getElementById('nextPickup').textContent = `${pickupDate.toLocaleDateString('en-ET', { weekday: 'long' })}, ${res.next_pickup.time}`;
+          document.getElementById('nextPickupZone').textContent = res.next_pickup.zone || '';
+        } else {
+          document.getElementById('nextPickup').textContent = 'No pickup scheduled';
+          document.getElementById('nextPickupZone').textContent = '';
+        }
+        if (bins.length) {
+          document.getElementById('nearestBin').textContent = `${bins[0].bin_code} · ${bins[0].fill_level}% full`;
+          document.getElementById('nearestBinDist').textContent = bins[0].location_description;
+        } else {
+          document.getElementById('nearestBin').textContent = 'No bins found';
+        }
+      } catch {
+        document.getElementById('nearestBin').textContent = '—';
+      }
+    }
+
+    // ════════════════════════════════════════
+    //  REPORT FORM
+    // ════════════════════════════════════════
+    async function prepareReportForm() {
+      document.getElementById('descCount').textContent = '0';
+      const select = document.getElementById('issueBinId');
+      if (select.dataset.loaded === 'true') return;
+      select.disabled = true;
+      try {
+        const response = await Utils.apiCall('/bins?per_page=100');
+        const bins = (response.data || []).filter(bin => bin.status !== 'inactive');
+        select.innerHTML = '<option value="">No specific bin</option>' + bins.map(bin =>
+          `<option value="${Number(bin.id)}">${Utils.escapeHtml(bin.bin_code)} — ${Utils.escapeHtml(bin.location_description)}</option>`
+        ).join('');
+        select.dataset.loaded = 'true';
+        document.getElementById('reportBinHelp').textContent = bins.length
+          ? 'Choose a bin if the report is about a specific one.'
+          : 'No bins are currently available; you can submit without selecting one.';
+      } catch (error) {
+        document.getElementById('reportBinHelp').textContent = 'Unable to load bins. You can still submit without selecting one.';
+      } finally {
+        select.disabled = false;
+      }
+    }
+
+    document.getElementById('issueDesc')?.addEventListener('input', function () {
+      document.getElementById('descCount').textContent = this.value.length;
+    });
+
+    document.getElementById('reportForm').addEventListener('submit', async e => {
+      e.preventDefault();
+
+      const alertEl = document.getElementById('reportFormAlert');
+      const btn = document.getElementById('submitReportBtn');
+      alertEl.className = 'alert d-none';
+      document.querySelectorAll('.invalid-feedback').forEach(el => el.textContent = '');
+
+      if (btn.disabled) return;
+
+      const issueType = document.getElementById('issueType').value;
+      const location = document.getElementById('issueLocation').value.trim();
+      const desc = document.getElementById('issueDesc').value.trim();
+      const priority = document.getElementById('issuePriority').value;
+      const binId = document.getElementById('issueBinId').value;
+      const photoFile = document.getElementById('issuePhoto').files[0];
+
+      if (!issueType) { showFieldErr('issue_type', I18n.t('report.submit.select_type')); return; }
+      if (!location) { showFieldErr('location_description', I18n.t('report.submit.location')); return; }
+      if (!desc) { showFieldErr('description', I18n.t('report.submit.description')); return; }
+
+      // Photo validation
+      if (photoFile) {
+        const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        if (!allowed.includes(photoFile.type)) {
+          showFieldErr('issuePhoto', I18n.t('report.submit.photo_type'));
+          return;
+        }
+        if (photoFile.size > 5 * 1024 * 1024) {
+          showFieldErr('issuePhoto', I18n.t('report.submit.photo_size'));
+          return;
+        }
+      }
+
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i>${I18n.t('report.submit.submitting')}`;
+      btn.disabled = true;
+
+      try {
+        // Use FormData so photo can be sent as multipart
+        const formData = new FormData();
+        formData.append('issue_type', issueType);
+        formData.append('priority', priority);
+        formData.append('location_description', location);
+        formData.append('description', desc);
+        if (binId) formData.append('bin_id', String(Number(binId)));
+        if (photoFile) formData.append('photo', photoFile);
+
+        const json = await Utils.apiCall('/reports', 'POST', formData);
+
+        const refNum = json.reference || `RPT-${String(json.data.id).padStart(3, '0')}`;
+        alertEl.className = 'alert alert-success';
+        alertEl.replaceChildren();
+        const icon = document.createElement('i'); icon.className = 'fa-solid fa-check-circle me-2';
+        const successText = document.createElement('span'); successText.textContent = I18n.t('report.submit.success', { ref: refNum });
+        alertEl.append(icon, successText);
+        document.getElementById('reportForm').reset();
+        document.getElementById('descCount').textContent = '0';
+
+      } catch (err) {
+        alertEl.className = 'alert alert-danger';
+        if (err.errors) {
+          Object.entries(err.errors).forEach(([field, messages]) => {
+            const key = ({ issue_type: 'report.submit.select_type', location_description: 'report.submit.location', description: 'report.submit.description', photo: 'report.submit.photo_type' })[field];
+            showFieldErr(field, I18n.getLocale() === 'am' && key ? I18n.t(key) : messages[0]);
+          });
+          alertEl.className = 'alert d-none';
+        } else {
+          alertEl.textContent = I18n.getLocale() === 'am' ? I18n.t('report.submit.failed') : (err.message || I18n.t('report.submit.failed'));
+        }
+      } finally {
+        btn.innerHTML = `<i class="fa-solid fa-paper-plane me-2"></i>${I18n.t('citizen.report_submit')}`;
+        btn.disabled = false;
+      }
+    });
+
+    function showFieldErr(fieldId, msg) {
+      const el = document.getElementById(fieldId + 'Error') || document.getElementById(fieldId);
+      if (el && el.classList.contains('invalid-feedback')) {
+        el.textContent = msg;
+        // Mark the associated input
+        const input = document.getElementById(fieldId.replace('Error', ''));
+        if (input) input.classList.add('is-invalid');
+      } else {
+        Utils.toast(msg, 'warning');
+      }
+    }
+
+    // ════════════════════════════════════════
+    //  MY REPORTS — full lifecycle tracking
+    // ════════════════════════════════════════
+    async function loadMyReports() {
+      const container = document.getElementById('myReportsContainer');
+      const status = document.getElementById('reportFilter').value;
+      container.innerHTML = '<div class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading…</div>';
+
+      try {
+        const filters = new URLSearchParams({ per_page: '100' });
+        for (const [key, value] of Object.entries({
+          status, priority: document.getElementById('reportPriorityFilter').value,
+          from: document.getElementById('reportFromFilter').value, to: document.getElementById('reportToFilter').value,
+        })) if (value) filters.set(key, value);
+        if (filters.has('from') && filters.has('to') && filters.get('from') > filters.get('to')) {
+          container.innerHTML = '<div class="alert alert-warning">The end date must be on or after the start date.</div>';
+          return;
+        }
+        const res = await Utils.apiCall(`/reports?${filters}`);
+        const reports = [...(res.data || [])];
+        for (let page = 2; page <= Number(res.last_page || 1); page++) {
+          filters.set('page', String(page));
+          const next = await Utils.apiCall(`/reports?${filters}`);
+          reports.push(...(next.data || []));
+        }
+
+        if (!reports.length) {
+          container.innerHTML = `
+        <div class="text-center text-muted py-5">
+          <i class="fa-solid fa-flag fa-3x mb-3 opacity-25"></i>
+          <p>No reports found. <a href="#" data-switch-section="report">Submit one now.</a></p>
+        </div>`;
+          container.querySelector('[data-switch-section]')?.addEventListener('click', event => {
+            event.preventDefault();
+            switchSection(event.currentTarget.dataset.switchSection);
+          });
+          return;
+        }
+
+        container.innerHTML = reports.map(r => {
+          const ref = `RPT-${String(r.id).padStart(3, '0')}`;
+          const statusConf = {
+            pending: { cls: 'bg-warning text-dark', icon: 'fa-clock', label: I18n.t('report.status.pending') },
+            in_progress: { cls: 'bg-primary', icon: 'fa-spinner', label: I18n.t('report.status.in_progress') },
+            resolved: { cls: 'bg-success', icon: 'fa-check-circle', label: I18n.t('report.status.resolved') },
+            rejected: { cls: 'bg-secondary', icon: 'fa-times-circle', label: I18n.t('report.status.rejected') },
+          };
+          const s = statusConf[r.status] || { cls: 'bg-secondary', icon: 'fa-question', label: r.status };
+
+          return `
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <code class="text-success">${ref}</code>
+          <span class="badge ${s.cls}"><i class="fa-solid ${s.icon} me-1"></i>${Utils.escapeHtml(s.label)}</span>
+                  <span class="badge bg-light text-dark border">${Utils.escapeHtml(I18n.t(`report.priority.${r.priority || 'medium'}`))}</span>
+                </div>
+                <h6 class="fw-bold mb-1">${Utils.escapeHtml(I18n.t(`report.type.${r.issue_type}`))}</h6>
+                <div class="small text-muted">
+                  <i class="fa-solid fa-location-dot me-1 text-success"></i>${Utils.escapeHtml(r.location_description)}
+                  <span class="ms-3"><i class="fa-solid fa-calendar me-1"></i>${Utils.escapeHtml(r.created_at?.substring(0, 10))}</span>
+                  ${r.assigned_to ? `<span class="ms-3"><i class="fa-solid fa-user-hard-hat me-1"></i>${I18n.t('report.action.assigned')}</span>` : ''}
+                </div>
+              </div>
+              <button class="btn btn-outline-success btn-sm" data-report-detail="${Number(r.id)}">
+                <i class="fa-solid fa-eye me-1"></i>${I18n.t('report.action.view')}
+              </button>
+            </div>
+            ${['resolved', 'rejected'].includes(r.status) && r.resolution_notes ? `
+              <div class="alert ${r.status === 'resolved' ? 'alert-success' : 'alert-secondary'} mt-2 mb-0 py-2 small">
+                <i class="fa-solid ${r.status === 'resolved' ? 'fa-check-circle' : 'fa-circle-info'} me-1"></i>
+                <strong>${r.status === 'resolved' ? I18n.t('report.status.resolved') : I18n.t('report.status.rejected')}:</strong> ${Utils.escapeHtml(r.resolution_notes)}
+                ${r.resolved_at ? `<span class="ms-2 text-muted">(${Utils.escapeHtml(r.resolved_at.substring(0, 10))})</span>` : ''}
+              </div>` : ''}
+            <div class="mt-2">
+              ${workflowTimeline(r)}
+            </div>
+          </div>
+        </div>`;
+        }).join('');
+        container.querySelectorAll('[data-report-detail]').forEach(button => button.addEventListener('click', () => viewReportDetail(Number(button.dataset.reportDetail))));
+
+      } catch (err) {
+        container.innerHTML = `<div class="alert alert-danger">${Utils.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function workflowTimeline(r) {
+      const steps = [
+        { done: true, label: 'Submitted' },
+        { done: r.status !== 'pending', label: I18n.t('citizen.timeline.review') },
+        { done: r.assigned_to !== null, label: I18n.t('citizen.timeline.assigned') },
+        { done: r.status === 'resolved' || r.status === 'rejected', label: I18n.t(`report.status.${r.status === 'rejected' ? 'rejected' : 'resolved'}`) },
+      ];
+      return `<div class="d-flex align-items-center gap-1 mt-2">
+    ${steps.map((s, i) => `
+      <div class="d-flex align-items-center">
+        <div class="rounded-circle d-flex align-items-center justify-content-center"
+             style="width:22px;height:22px;font-size:.65rem;
+                    background:${s.done ? '#198754' : '#dee2e6'};
+                    color:${s.done ? '#fff' : '#999'};">
+          ${s.done ? '<i class="fa-solid fa-check"></i>' : (i + 1)}
+        </div>
+        <small class="text-muted ms-1 me-2" style="font-size:.7rem;">${s.label}</small>
+        ${i < steps.length - 1 ? '<div style="width:20px;height:2px;background:#dee2e6;"></div>' : ''}
+      </div>`).join('')}
+  </div>`;
+    }
+
+    async function viewReportDetail(id) {
+      const body = document.getElementById('reportDetailBody');
+      const oldPhoto = body.querySelector('#reportDetailPhoto');
+      if (oldPhoto) Utils.releaseReportPhoto(oldPhoto);
+      body.innerHTML = '<div class="text-center py-4"><i class="fa-solid fa-spinner fa-spin fa-2x text-muted"></i></div>';
+      new bootstrap.Modal(document.getElementById('reportDetailModal')).show();
+
+      try {
+        const res = await Utils.apiCall(`/reports/${id}`);
+        const r = res.data;
+        const ref = `RPT-${String(r.id).padStart(3, '0')}`;
+        document.getElementById('reportDetailTitle').textContent = `${ref} — ${r.issue_type.replace(/_/g, ' ')}`;
+        body.innerHTML = `
+      <div class="row g-3">
+        <div class="col-md-6"><strong>Status:</strong> ${Utils.escapeHtml(r.status)}</div>
+        <div class="col-md-6"><strong>Priority:</strong> ${Utils.escapeHtml(r.priority)}</div>
+        <div class="col-12"><strong>Location:</strong> ${Utils.escapeHtml(r.location_description)}</div>
+        <div class="col-12"><strong>Description:</strong><br>${Utils.escapeHtml(r.description)}</div>
+        <div class="col-md-6"><strong>Submitted:</strong> ${Utils.escapeHtml(r.created_at?.substring(0, 10))}</div>
+        <div class="col-md-6"><strong>Assigned to:</strong> ${Utils.escapeHtml(r.assigned_staff ? r.assigned_staff.first_name + ' ' + r.assigned_staff.last_name : 'Not yet assigned')}</div>
+        ${r.resolution_notes ? `<div class="col-12"><div class="alert ${r.status === 'rejected' ? 'alert-secondary' : 'alert-success'} mb-0"><strong>${r.status === 'rejected' ? I18n.t('report.status.rejected') : I18n.t('report.status.resolved')}:</strong> ${Utils.escapeHtml(r.resolution_notes)}</div></div>` : ''}
+        ${r.has_photo ? `<div class="col-12">
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="reportDetailPhotoToggle" aria-expanded="false">
+            <i class="fa-solid fa-image me-1" aria-hidden="true"></i>${I18n.t('report.photo.view')}
+          </button>
+          <div id="reportDetailPhotoPanel" class="mt-2 d-none"><img id="reportDetailPhoto" class="img-fluid rounded border" style="max-height:55vh;object-fit:contain" alt="${I18n.t('report.photo.alt', { ref })}"/></div>
+        </div>` : ''}
+      </div>`;
+        const photoEl = document.getElementById('reportDetailPhoto');
+        const photoToggle = document.getElementById('reportDetailPhotoToggle');
+        if (photoEl && photoToggle) photoToggle.addEventListener('click', async () => {
+          const panel = document.getElementById('reportDetailPhotoPanel');
+          const willShow = panel.classList.contains('d-none');
+          panel.classList.toggle('d-none', !willShow);
+          photoToggle.setAttribute('aria-expanded', String(willShow));
+          photoToggle.lastChild.textContent = I18n.t(willShow ? 'report.photo.hide' : 'report.photo.view');
+          if (willShow && !photoEl.dataset.loaded) {
+            photoToggle.disabled = true;
+            const loaded = await Utils.loadReportPhoto(r.id, photoEl);
+            photoEl.dataset.loaded = 'true';
+            if (!loaded) photoToggle.setAttribute('aria-expanded', 'true');
+            photoToggle.disabled = false;
+          }
+        });
+      } catch (err) {
+        body.innerHTML = `<div class="alert alert-danger">${Utils.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function switchSection(sec) {
+      document.querySelectorAll('[id^="section-"]').forEach(s => s.classList.add('d-none'));
+      document.getElementById('section-' + sec).classList.remove('d-none');
+      loadSection(sec);
+    }
+    window.addEventListener('swk:locale-changed', () => {
+      const active = document.querySelector('.sidebar-nav .nav-link.active[data-section]')?.dataset.section;
+      if (['home', 'my-reports', 'nearby', 'schedule', 'tips'].includes(active)) loadSection(active);
+    });
+
+    // ════════════════════════════════════════
+    //  NEARBY BINS + MAP
+    // ════════════════════════════════════════
+    let citizenMapInstance = null;
+    let citizenBinMarkers = null;
+    let citizenLocation = null;
+
+    document.getElementById('nearbyStatusFilter')?.addEventListener('change', () => loadNearbyBins());
+    document.getElementById('nearbyRadius')?.addEventListener('change', () => {
+      if (citizenLocation) loadNearbyBins();
+    });
+    document.getElementById('useMyLocation')?.addEventListener('click', () => {
+      const message = document.getElementById('nearbySearchMessage');
+      if (!navigator.geolocation) {
+        message.textContent = 'Your browser does not support location search.';
+        return;
+      }
+      message.textContent = 'Requesting location permission…';
+      navigator.geolocation.getCurrentPosition(position => {
+        citizenLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+        loadNearbyBins();
+      }, () => {
+        message.textContent = 'Location was unavailable or permission was denied. Showing bins in your zone.';
+        citizenLocation = null;
+        loadNearbyBins();
+      }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+    });
+
+    async function loadNearbyBins() {
+      const list = document.getElementById('nearbyBinsList');
+      list.innerHTML = '<p class="text-muted small"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading…</p>';
+
+      try {
+        const params = new URLSearchParams({ per_page: '100' });
+        const status = document.getElementById('nearbyStatusFilter').value;
+        if (status) params.set('status', status);
+        if (citizenLocation) {
+          params.set('latitude', String(citizenLocation.latitude));
+          params.set('longitude', String(citizenLocation.longitude));
+          params.set('radius_km', document.getElementById('nearbyRadius').value);
+          document.getElementById('nearbySearchMessage').textContent = `Showing bins within ${params.get('radius_km')} km, nearest first.`;
+        }
+        const res = await Utils.apiCall(`/bins?${params.toString()}`);
+        const bins = res.data || [];
+
+        list.innerHTML = bins.slice(0, 20).map(b => `
+      <div class="d-flex align-items-center gap-2 py-2 border-bottom">
+        <i class="fa-solid fa-trash-can ${b.fill_level >= 85 ? 'text-danger' : b.fill_level >= 40 ? 'text-warning' : 'text-success'}"></i>
+        <div class="flex-grow-1">
+          <div class="small fw-semibold">${Utils.escapeHtml(b.bin_code)}</div>
+          <div style="font-size:.72rem;" class="text-muted">${Utils.escapeHtml(b.location_description)}${b.distance_km != null ? ` · ${Number(b.distance_km).toFixed(2)} km away` : ''}</div>
+        </div>
+        <span class="badge ${b.status === 'damaged' || b.status === 'inactive' ? 'bg-secondary' : b.status === 'full' || b.fill_level >= 85 ? 'bg-danger' : b.fill_level >= 40 ? 'bg-warning text-dark' : 'bg-success'}">${Utils.escapeHtml(b.status)}</span>
+      </div>`).join('') || '<p class="text-muted small">No bins found.</p>';
+
+        initCitizenMap(bins, citizenLocation);
+      } catch (err) {
+        list.innerHTML = `<p class="text-danger small">${Utils.escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    function initCitizenMap(bins = [], location = null) {
+      const el = document.getElementById('citizenMap');
+      if (!el) return;
+      if (!citizenMapInstance) {
+        citizenMapInstance = L.map('citizenMap').setView(location ? [location.latitude, location.longitude] : [11.085, 39.739], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors'
+        }).addTo(citizenMapInstance);
+      }
+      setTimeout(() => citizenMapInstance.invalidateSize(), 0);
+      if (location) citizenMapInstance.setView([location.latitude, location.longitude], 14);
+      if (citizenBinMarkers) citizenBinMarkers.clearLayers();
+      citizenBinMarkers = L.layerGroup().addTo(citizenMapInstance);
+      bins.forEach(b => {
+        if (b.latitude == null || b.longitude == null) return;
+        const color = b.fill_level >= 85 ? '#dc3545' : b.fill_level >= 40 ? '#ffc107' : '#198754';
+        const icon = L.divIcon({
+          className: '',
+          html: `<div style="background:${color};width:16px;height:16px;border-radius:50%;border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,.3);"></div>`,
+          iconSize: [16, 16]
+        });
+        L.marker([b.latitude, b.longitude], { icon })
+          .addTo(citizenBinMarkers)
+          .bindPopup(`<b>${Utils.escapeHtml(b.bin_code)}</b><br>${Utils.escapeHtml(b.location_description)}<br>${Number(b.fill_level)}% full`);
+      });
+    }
+
+    // ════════════════════════════════════════
+    //  SCHEDULE
+    // ════════════════════════════════════════
+    async function loadSchedule() {
+      const grid = document.getElementById('fullScheduleGrid');
+      grid.textContent = 'Loading pickup schedule…';
+      try {
+        const [scheduleResponse, dashboard] = await Promise.all([
+          Utils.apiCall('/schedules'), Utils.apiCall('/dashboard/citizen'),
+        ]);
+        const schedules = (scheduleResponse.data || []).filter(item => !dashboard.zone || item.zone_id === dashboard.zone.id);
+        grid.replaceChildren();
+        if (!schedules.length) {
+          grid.textContent = 'No pickup schedule is currently available for your zone.';
+          return;
+        }
+        schedules.forEach(item => {
+          const col = document.createElement('div');
+          col.className = 'col-md-4';
+          const card = document.createElement('div');
+          card.className = 'card border-0 p-3 bg-success-subtle';
+          card.style.cssText = 'border:1px solid #198754 !important;border-radius:12px;';
+          const title = document.createElement('div');
+          title.className = 'fw-semibold';
+          title.textContent = `${item.day_of_week.charAt(0).toUpperCase()}${item.day_of_week.slice(1)} — ${item.zone?.name || 'Your zone'}`;
+          const time = document.createElement('small');
+          time.className = 'text-muted';
+          time.textContent = `Pickup at ${String(item.pickup_time).slice(0, 5)}${item.route?.name ? ` · ${item.route.name}` : ''}`;
+          card.append(title, time);
+          col.append(card);
+          grid.append(col);
+        });
+      } catch (error) {
+        grid.textContent = error.message || 'Unable to load the pickup schedule.';
+      }
+    }
+
+    // ════════════════════════════════════════
+    //  PROFILE
+    // ════════════════════════════════════════
+    async function loadProfile() {
+      const u = user;
+      if (!u) return;
+
+      const initials = ((u.name || u.first_name || '?')[0] + (u.last_name || '')[0]).toUpperCase();
+      document.getElementById('profileAvatar').textContent = initials;
+      document.getElementById('profileName').textContent = u.name || `${u.first_name || ''} ${u.last_name || ''}`;
+      document.getElementById('profileZone').textContent = u.zone || 'Unassigned';
+      document.getElementById('profileDetails').innerHTML = `
+    <div class="mb-2"><i class="fa-solid fa-envelope me-2 text-success"></i>${Utils.escapeHtml(u.email)}</div>
+    <div class="mb-2"><i class="fa-solid fa-phone me-2 text-success"></i>${Utils.escapeHtml(u.phone || '—')}</div>
+    <div><i class="fa-solid fa-map-pin me-2 text-success"></i>${Utils.escapeHtml(u.zone || '—')}</div>`;
+
+      try {
+        const res = await Utils.apiCall('/reports');
+        const reports = res.data || [];
+        const pending = reports.filter(r => r.status === 'pending').length;
+        const inProg = reports.filter(r => r.status === 'in_progress').length;
+        const resolved = reports.filter(r => r.status === 'resolved').length;
+        document.getElementById('profileStats').innerHTML = `
+      <div class="col-4 text-center"><h4 class="fw-bold text-success">${reports.length}</h4><small class="text-muted">Total Reports</small></div>
+      <div class="col-4 text-center"><h4 class="fw-bold text-warning">${pending + inProg}</h4><small class="text-muted">Active</small></div>
+      <div class="col-4 text-center"><h4 class="fw-bold text-primary">${resolved}</h4><small class="text-muted">Resolved</small></div>`;
+      } catch {
+        document.getElementById('profileStats').innerHTML = '<p class="text-muted small">Could not load stats.</p>';
+      }
+    }
+
+    // ════════════════════════════════════════
+    //  ECO TIPS
+    // ════════════════════════════════════════
+    const TIPS_DATA = [
+      { icon: 'fa-recycle', color: 'success', title: 'Separate Waste', desc: 'Keep organic, recyclable, and general waste in separate bags before disposal.' },
+      { icon: 'fa-bottle-water', color: 'primary', title: 'Reduce Plastic', desc: 'Use reusable bags and bottles to reduce plastic waste in Kombolcha.' },
+      { icon: 'fa-seedling', color: 'success', title: 'Compost Organic Waste', desc: 'Turn food scraps and garden clippings into compost for your garden.' },
+      { icon: 'fa-battery-full', color: 'warning', title: 'Dispose Batteries Safely', desc: 'Never throw batteries in regular bins. Bring them to a designated collection point.' },
+      { icon: 'fa-droplet', color: 'info', title: 'Save Water', desc: 'Reduce water usage to protect the local environment and water table.' },
+      { icon: 'fa-hand-holding-heart', color: 'danger', title: 'Community Cleanup', desc: 'Join the monthly Kombolcha community cleanup drives in your kebele.' },
+    ];
+
+    function loadTips() {
+      document.getElementById('tipsGrid').innerHTML = TIPS_DATA.map(t => `
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm p-4 text-center feature-card">
+        <div class="feature-icon bg-${t.color}-subtle text-${t.color} rounded-circle mx-auto mb-3">
+          <i class="fa-solid ${t.icon} fa-xl" aria-hidden="true"></i>
+        </div>
+        <h6 class="fw-bold">${Utils.escapeHtml(t.title)}</h6>
+        <p class="text-muted small mb-0">${Utils.escapeHtml(t.desc)}</p>
+      </div>
+    </div>`).join('');
+    }
+
+    // ── Init ──────────────────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+      const nameEl = document.getElementById('citizenName');
+      const zoneEl = document.getElementById('citizenZone');
+      if (nameEl) nameEl.textContent = user?.name || user?.first_name || 'Resident';
+      if (zoneEl && user?.zone) zoneEl.textContent = user.zone;
+      loadHome();
+    });
+
+    document.getElementById('reportFilter').addEventListener('change', loadMyReports);
+    for (const id of ['reportPriorityFilter', 'reportFromFilter', 'reportToFilter']) {
+      document.getElementById(id).addEventListener('change', loadMyReports);
+    }
+  </script>
+  <script src="../js/i18n.js"></script>
+  <script>I18n.init();</script>
+  <script src="../js/citizen-history.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,30 @@
+# Environment secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies
+backend/vendor/
+backend/node_modules/
+
+# Laravel generated files
+backend/storage/logs/
+backend/storage/framework/
+backend/bootstrap/cache/*.php
+**/database/*.sqlite
+**/database/*.sqlite-*
+**/.phpunit.result.cache
+**/storage/framework/cache/**
+**/storage/framework/sessions/**
+**/storage/framework/views/**
+
+# Local development
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
+/backups/
+
+# Editor extension snapshots
+.snapshots/

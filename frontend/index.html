@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; base-uri 'self'; form-action 'self'; script-src 'self' 'sha256-V6B+NG2L3dXu1BcjbRAo7XnfW+R4eGY/+aW0j9FT7no=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self'; object-src 'none'; frame-ancestors 'none'" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-i18n="app.name">Smart Waste Collection System – Kombolcha</title>
+  <link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+
+  <!-- ===== NAVBAR ===== -->
+  <nav class="navbar navbar-expand-lg navbar-dark fixed-top" id="mainNav">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+        <i class="fa-solid fa-recycle fs-4 text-success"></i>
+        <span class="fw-bold">SmartWaste <span class="text-success">Kombolcha</span></span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto align-items-center gap-1">
+          <li class="nav-item"><a class="nav-link" href="#home" data-i18n="nav.home">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="#features" data-i18n="nav.features">Features</a></li>
+          <li class="nav-item"><a class="nav-link" href="#how-it-works" data-i18n="nav.how_it_works">How It Works</a>
+          </li>
+          <li class="nav-item"><a class="nav-link" href="#stats" data-i18n="nav.stats">Statistics</a></li>
+          <li class="nav-item"><a class="nav-link" href="#contact" data-i18n="nav.contact">Contact</a></li>
+          <li class="nav-item"><a class="btn btn-outline-success btn-sm px-3" href="pages/login.html"
+              data-i18n="nav.login">Login</a></li>
+          <li class="nav-item"><a class="btn btn-success btn-sm px-3" href="pages/register.html"
+              data-i18n="nav.register">Register</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===== HERO SECTION ===== -->
+  <section id="home" class="hero-section d-flex align-items-center">
+    <div class="container">
+      <div class="row align-items-center">
+        <div class="col-lg-6">
+          <span class="badge bg-success-subtle text-success mb-3 px-3 py-2 rounded-pill">
+            <i class="fa-solid fa-leaf me-1"></i> <span data-i18n="hero.badge">Smart City Initiative</span>
+          </span>
+          <h1 class="display-4 fw-bold text-white mb-4">
+            <span data-i18n="hero.title">Smart Waste Collection</span><br />
+            <span class="text-success" data-i18n="hero.city">Kombolcha City</span>
+          </h1>
+          <p class="lead text-white-50 mb-4" data-i18n="hero.description">
+            A modern, technology-driven waste management system designed to keep Kombolcha clean, efficient, and
+            environmentally sustainable. Bin fill-level updates, assigned collection routes, and citizen reporting —
+            all in one platform.
+          </p>
+          <div class="d-flex flex-wrap gap-3">
+            <a href="pages/register.html" class="btn btn-success btn-lg px-4">
+              <i class="fa-solid fa-user-plus me-2"></i><span data-i18n="hero.cta_start">Get Started</span>
+            </a>
+            <a href="#how-it-works" class="btn btn-outline-light btn-lg px-4">
+              <i class="fa-solid fa-play-circle me-2"></i><span data-i18n="hero.cta_how">How It Works</span>
+            </a>
+          </div>
+          <div class="row mt-5 g-3">
+            <div class="col-4 text-center">
+              <h3 class="text-success fw-bold mb-0" id="binCount">—</h3>
+              <small class="text-white-50" data-i18n="hero.bins">Registered Bins</small>
+            </div>
+            <div class="col-4 text-center">
+              <h3 class="text-success fw-bold mb-0" id="collectorCount">—</h3>
+              <small class="text-white-50" data-i18n="hero.collectors">Collectors</small>
+            </div>
+            <div class="col-4 text-center">
+              <h3 class="text-success fw-bold mb-0" id="citizenCount">—</h3>
+              <small class="text-white-50" data-i18n="hero.citizens">Citizens</small>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6 d-none d-lg-block text-center">
+          <div class="hero-illustration">
+            <i class="fa-solid fa-city hero-icon"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FEATURES ===== -->
+  <section id="features" class="py-5 bg-light">
+    <div class="container">
+      <div class="text-center mb-5">
+        <span class="badge bg-success text-white mb-2" data-i18n="nav.features">Features</span>
+        <h2 class="fw-bold" data-i18n="features.heading">Waste Collection Tools for Kombolcha</h2>
+        <p class="text-muted" data-i18n="features.subtitle">Tools for residents, collectors, and administrators to
+          coordinate waste collection.</p>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="feature-card card h-100 border-0 shadow-sm p-4 text-center">
+            <div class="feature-icon bg-success-subtle text-success rounded-circle mx-auto mb-3">
+              <i class="fa-solid fa-satellite-dish fa-2x"></i>
+            </div>
+            <h5 class="fw-bold" data-i18n="features.smart_bin">Smart-Bin Fill Updates</h5>
+            <p class="text-muted" data-i18n="features.smart_bin_desc">Registered IoT bins can submit fill-level
+              readings. Administrators can review the
+              reported levels and identify bins that need attention.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="feature-card card h-100 border-0 shadow-sm p-4 text-center">
+            <div class="feature-icon bg-primary-subtle text-primary rounded-circle mx-auto mb-3">
+              <i class="fa-solid fa-route fa-2x"></i>
+            </div>
+            <h5 class="fw-bold" data-i18n="features.route">Route & Stop Management</h5>
+            <p class="text-muted" data-i18n="features.route_desc">Administrators assign collectors to routes and set the
+              order of bins to visit on
+              each route.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="feature-card card h-100 border-0 shadow-sm p-4 text-center">
+            <div class="feature-icon bg-warning-subtle text-warning rounded-circle mx-auto mb-3">
+              <i class="fa-solid fa-bell fa-2x"></i>
+            </div>
+            <h5 class="fw-bold" data-i18n="features.alerts">Citizen Alerts & Reporting</h5>
+            <p class="text-muted" data-i18n="features.alerts_desc">Residents can report overflowing bins, missed
+              pickups, and illegal dumping directly
+              from their phones.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="feature-card card h-100 border-0 shadow-sm p-4 text-center">
+            <div class="feature-icon bg-danger-subtle text-danger rounded-circle mx-auto mb-3">
+              <i class="fa-solid fa-chart-line fa-2x"></i>
+            </div>
+            <h5 class="fw-bold" data-i18n="features.analytics">Analytics Dashboard</h5>
+            <p class="text-muted" data-i18n="features.analytics_desc">Reports show collection trends, comparisons
+              between zones, completed collector tasks,
+              and recorded waste types.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="feature-card card h-100 border-0 shadow-sm p-4 text-center">
+            <div class="feature-icon bg-info-subtle text-info rounded-circle mx-auto mb-3">
+              <i class="fa-solid fa-map-location-dot fa-2x"></i>
+            </div>
+            <h5 class="fw-bold" data-i18n="features.map">Bin & Route Map</h5>
+            <p class="text-muted" data-i18n="features.map_desc">View mapped bin locations and help collectors follow
+              their assigned route stops.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="feature-card card h-100 border-0 shadow-sm p-4 text-center">
+            <div class="feature-icon bg-success-subtle text-success rounded-circle mx-auto mb-3">
+              <i class="fa-solid fa-recycle fa-2x"></i>
+            </div>
+            <h5 class="fw-bold" data-i18n="features.recycling">Waste-Type Reporting</h5>
+            <p class="text-muted" data-i18n="features.recycling_desc">Collection records track waste weight by its
+              recorded category: general, recyclable,
+              organic, or hazardous.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== HOW IT WORKS ===== -->
+  <section id="how-it-works" class="py-5">
+    <div class="container">
+      <div class="text-center mb-5">
+        <span class="badge bg-success text-white mb-2" data-i18n="how.badge">Process</span>
+        <h2 class="fw-bold" data-i18n="how.heading">How It Works</h2>
+        <p class="text-muted" data-i18n="how.subtitle">Simple, efficient, and transparent waste management for everyone.
+        </p>
+      </div>
+      <div class="row g-4 align-items-center">
+        <div class="col-md-3 text-center">
+          <div class="step-circle bg-success text-white mx-auto mb-3">1</div>
+          <h6 class="fw-bold" data-i18n="how.step1_title">Citizen Reports</h6>
+          <p class="text-muted small" data-i18n="how.step1_desc">Residents register and report waste issues or request
+            pickups through the portal.</p>
+        </div>
+        <div class="col-md-1 d-none d-md-flex justify-content-center">
+          <i class="fa-solid fa-arrow-right fa-2x text-success"></i>
+        </div>
+        <div class="col-md-3 text-center">
+          <div class="step-circle bg-primary text-white mx-auto mb-3">2</div>
+          <h6 class="fw-bold" data-i18n="how.step2_title">Admin Processes</h6>
+          <p class="text-muted small" data-i18n="how.step2_desc">Admin reviews reports and assigns field work to
+            collectors and their routes.</p>
+        </div>
+        <div class="col-md-1 d-none d-md-flex justify-content-center">
+          <i class="fa-solid fa-arrow-right fa-2x text-success"></i>
+        </div>
+        <div class="col-md-3 text-center">
+          <div class="step-circle bg-warning text-white mx-auto mb-3">3</div>
+          <h6 class="fw-bold" data-i18n="how.step3_title">Collector Dispatched</h6>
+          <p class="text-muted small" data-i18n="how.step3_desc">Waste collectors follow their assigned routes and mark
+            bins as collected.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== STATS ===== -->
+  <section id="stats" class="py-5 bg-success text-white" aria-label="System statistics">
+    <div class="container">
+      <div class="row text-center g-4">
+        <div class="col-md-3">
+          <i class="fa-solid fa-trash-can fa-3x mb-3 opacity-75" aria-hidden="true"></i>
+          <h2 class="fw-bold" id="stat-bins" aria-live="polite">—</h2>
+          <p data-i18n="stats.bins">Registered Bins</p>
+        </div>
+        <div class="col-md-3">
+          <i class="fa-solid fa-truck fa-3x mb-3 opacity-75" aria-hidden="true"></i>
+          <h2 class="fw-bold" id="stat-collectors" aria-live="polite">—</h2>
+          <p data-i18n="stats.collectors">Active Collectors</p>
+        </div>
+        <div class="col-md-3">
+          <i class="fa-solid fa-users fa-3x mb-3 opacity-75" aria-hidden="true"></i>
+          <h2 class="fw-bold" id="stat-citizens" aria-live="polite">—</h2>
+          <p data-i18n="stats.citizens">Registered Citizens</p>
+        </div>
+        <div class="col-md-3">
+          <i class="fa-solid fa-map fa-3x mb-3 opacity-75" aria-hidden="true"></i>
+          <h2 class="fw-bold" id="stat-zones" aria-live="polite">—</h2>
+          <p data-i18n="stats.zones">City Zones Covered</p>
+        </div>
+      </div>
+      <p class="text-center text-white-50 small mt-4 mb-0" id="statsNote">
+        <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>
+        <span data-i18n="stats.note">Statistics reflect current records in the system database.</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== CONTACT ===== -->
+  <section id="contact" class="py-5 bg-light">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-lg-8">
+          <div class="text-center mb-5">
+            <span class="badge bg-success text-white mb-2" data-i18n="contact.badge">Contact</span>
+            <h2 class="fw-bold" data-i18n="contact.heading">Get In Touch</h2>
+            <p class="text-muted" data-i18n="contact.subtitle">Have questions or feedback? We'd love to hear from you.
+            </p>
+          </div>
+          <div class="card border-0 shadow-sm p-4">
+            <p class="text-muted small" id="contactDeliveryNote" data-i18n="contact.delivery_note">Messages are
+              delivered after the city configures a
+              verified support mailbox.</p>
+            <form id="contactForm">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="contactName" data-i18n="contact.name">Full Name</label>
+                  <input type="text" id="contactName" class="form-control" autocomplete="name"
+                    data-i18n-placeholder="contact.name" placeholder="Your full name" required />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="contactEmail" data-i18n="contact.email">Email</label>
+                  <input type="email" id="contactEmail" class="form-control" autocomplete="email"
+                    placeholder="you@example.com" required />
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold" for="contactSubject" data-i18n="contact.subject">Subject</label>
+                  <input type="text" id="contactSubject" class="form-control" maxlength="150"
+                    data-i18n-placeholder="contact.subject" placeholder="Message subject" required />
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold" for="contactMessage" data-i18n="contact.message">Message</label>
+                  <textarea class="form-control" id="contactMessage" rows="5" maxlength="4000"
+                    data-i18n-placeholder="contact.message" placeholder="Your message..." required></textarea>
+                </div>
+                <div class="col-12 text-center">
+                  <button type="submit" class="btn btn-success btn-lg px-5">
+                    <i class="fa-solid fa-paper-plane me-2"></i>Send Message
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="bg-dark text-white py-5">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-md-4">
+          <h5 class="fw-bold text-success mb-3">
+            <i class="fa-solid fa-recycle me-2"></i>SmartWaste Kombolcha
+          </h5>
+          <p class="text-white-50 small">
+            A smart city initiative to modernize waste collection and management in Kombolcha, Ethiopia. Cleaner city,
+            better future.
+          </p>
+        </div>
+        <div class="col-md-2">
+          <h6 class="fw-bold mb-3">Quick Links</h6>
+          <ul class="list-unstyled text-white-50 small">
+            <li><a href="#home" class="text-white-50 text-decoration-none">Home</a></li>
+            <li><a href="#features" class="text-white-50 text-decoration-none">Features</a></li>
+            <li><a href="pages/login.html" class="text-white-50 text-decoration-none">Login</a></li>
+            <li><a href="pages/register.html" class="text-white-50 text-decoration-none">Register</a></li>
+          </ul>
+        </div>
+        <div class="col-md-3">
+          <h6 class="fw-bold mb-3">Contact Info</h6>
+          <ul class="list-unstyled text-white-50 small">
+            <li><i class="fa-solid fa-location-dot me-2 text-success"></i>Kombolcha, Amhara, Ethiopia</li>
+            <li><i class="fa-solid fa-envelope me-2 text-success"></i>Use the contact form to send a message.</li>
+          </ul>
+        </div>
+        <div class="col-md-3">
+          <h6 class="fw-bold mb-3">Follow Us</h6>
+          <div class="d-flex gap-2">
+            <a href="#" class="btn btn-outline-success btn-sm"><i class="fab fa-facebook-f"></i></a>
+            <a href="#" class="btn btn-outline-success btn-sm"><i class="fab fa-twitter"></i></a>
+            <a href="#" class="btn btn-outline-success btn-sm"><i class="fab fa-telegram"></i></a>
+          </div>
+        </div>
+      </div>
+      <hr class="border-secondary mt-4" />
+      <p class="text-center text-white-50 small mb-0">
+        &copy; 2026 SmartWaste Kombolcha. All rights reserved. | Kombolcha City Administration
+      </p>
+    </div>
+  </footer>
+
+  <script src="vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/i18n.js"></script>
+  <script>I18n.init();</script>
+</body>
+
+</html>

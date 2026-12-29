@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; base-uri 'self'; form-action 'self'; script-src 'self' 'sha256-qtJl8G6rIihalmQsCUz2aaTkAuXRomAaBJlARHeZotQ=' 'sha256-V6B+NG2L3dXu1BcjbRAo7XnfW+R4eGY/+aW0j9FT7no=' 'unsafe-hashes' 'sha256-sJ2/8FRxETPJkF8ylKT8DhHd1CFBR5PZGVPRUWBIvTE=' 'sha256-yfFjVnSqtOAY4nshCn28yFw9Gts5UAX0RYlDF06dCcc=' 'sha256-4HeLknkLr7Z8fkoTamDe3cyZ5bSHb29vwLbKq8KhFz8=' 'sha256-2K5U7motqGN5+ZSfx6FBkRx5jUxJ5G+43QRiQ8a4tCo=' 'sha256-/LCTCwVAKaI1ANVoPNI9/uoMw5XhGFFsk6MSuJyyMIQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self'; object-src 'none'; frame-ancestors 'none'" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard – SmartWaste Kombolcha</title>
+  <link rel="stylesheet" href="../vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="../vendor/fontawesome/css/all.min.css" />
+  <link rel="stylesheet" href="../vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+
+<body>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand d-flex align-items-center gap-2">
+      <i class="fa-solid fa-recycle text-success fs-4"></i>
+      <span class="text-white fw-bold sidebar-text">SmartWaste</span>
+    </div>
+    <nav class="sidebar-nav mt-3">
+      <ul class="list-unstyled">
+        <li>
+          <a href="#" class="nav-link active" data-section="overview">
+            <i class="fa-solid fa-gauge-high"></i>
+            <span class="sidebar-text" data-i18n="admin.sidebar.overview">Overview</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" class="nav-link" data-section="bins">
+            <i class="fa-solid fa-trash-can"></i>
+            <span class="sidebar-text" data-i18n="admin.sidebar.bins">Waste Bins</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" class="nav-link" data-section="collectors">
+            <i class="fa-solid fa-users"></i>
+            <span class="sidebar-text" data-i18n="admin.sidebar.collectors">Collectors</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" class="nav-link" data-section="routes">
+            <i class="fa-solid fa-route"></i>
+            <span class="sidebar-text" data-i18n="admin.sidebar.routes">Routes</span>
+          </a>
+          <a href="#" class="nav-link" data-section="tasks"><i class="fa-solid fa-list-check"></i><span
+              class="sidebar-text" data-i18n="admin.sidebar.tasks">Collection Tasks</span></a>
+          <a href="#" class="nav-link" data-section="vehicles"><i class="fa-solid fa-truck"></i><span
+              class="sidebar-text" data-i18n="admin.sidebar.vehicles">Vehicles</span></a>
+        </li>
+        <li>
+          <a href="#" class="nav-link" data-section="reports">
+            <i class="fa-solid fa-flag"></i>
+            <span class="sidebar-text" data-i18n="admin.sidebar.reports">Reports</span>
+          </a>
+        </li>
+        <li><a href="#" class="nav-link" data-section="disposal"><i class="fa-solid fa-industry"></i><span
+              class="sidebar-text" data-i18n="admin.sidebar.disposal">Disposal Centers</span></a></li>
+        <li>
+          <a href="#" class="nav-link" data-section="schedule">
+            <i class="fa-solid fa-calendar-days"></i>
+            <span class="sidebar-text" data-i18n="admin.sidebar.schedule">Schedule</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" class="nav-link" data-section="zones">
+            <i class="fa-solid fa-map"></i>
+            <span class="sidebar-text" data-i18n="admin.sidebar.zones">Zones</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" class="nav-link" data-section="citizens">
+            <i class="fa-solid fa-person-shelter"></i>
+            <span class="sidebar-text" data-i18n="admin.sidebar.citizens">Citizens</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" class="nav-link" data-section="analytics">
+            <i class="fa-solid fa-chart-bar"></i>
+            <span class="sidebar-text" data-i18n="admin.sidebar.analytics">Analytics</span>
+          </a>
+        </li>
+        <li><a href="#" class="nav-link" data-section="activity-log"><i class="fa-solid fa-clock-rotate-left"></i><span class="sidebar-text">Activity Log</span></a></li>
+        <li>
+          <a href="#" class="nav-link" data-section="recycling">
+            <i class="fa-solid fa-recycle"></i>
+            <span class="sidebar-text" data-i18n="admin.sidebar.recycling">Recycling</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" class="nav-link" data-section="settings">
+            <i class="fa-solid fa-gear"></i>
+            <span class="sidebar-text">Settings</span>
+          </a>
+        </li>
+      </ul>
+      <div class="border-top border-secondary mt-4 pt-3 mx-3">
+        <a href="#" class="nav-link text-danger" data-admin-logout>
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span class="sidebar-text">Logout</span>
+        </a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <div class="main-content" id="mainContent">
+
+    <!-- TOP NAVBAR -->
+    <div class="top-navbar d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-light btn-sm" id="toggleSidebar" aria-label="Toggle navigation" aria-controls="sidebar"
+          aria-expanded="false">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 small">
+            <li class="breadcrumb-item text-muted">Admin</li>
+            <li class="breadcrumb-item active" id="breadcrumbActive">Overview</li>
+          </ol>
+        </nav>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <div class="dropdown">
+          <button class="btn btn-light btn-sm position-relative" id="adminNotificationsButton" data-bs-toggle="dropdown"
+            aria-expanded="false" aria-label="Notifications, 0 unread">
+            <i class="fa-solid fa-bell" aria-hidden="true"></i>
+            <span class="notification-badge d-none" id="adminNotificationBadge" aria-live="polite"></span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-3 admin-notifications-menu"
+            aria-labelledby="adminNotificationsButton">
+            <div class="d-flex justify-content-between align-items-center gap-3 mb-2">
+              <strong>Notifications</strong>
+              <button type="button" class="btn btn-sm btn-link p-0" id="markAllAdminNotificationsRead">Mark all
+                read</button>
+            </div>
+            <div id="adminNotificationList" aria-live="polite">
+              <p class="small text-muted mb-0">Loading notifications…</p>
+            </div>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="btn btn-light btn-sm dropdown-toggle d-flex align-items-center gap-2"
+            data-bs-toggle="dropdown">
+            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center"
+              style="width:30px;height:30px;font-size:0.8rem;">AD</div>
+            <span class="small fw-semibold" id="adminName">Admin</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="#" data-profile-edit><i class="fa-solid fa-user me-2"></i>Edit
+                profile</a></li>
+            <li><a class="dropdown-item" href="#" data-password-change><i class="fa-solid fa-key me-2"></i>Change
+                password</a></li>
+            <li><a class="dropdown-item" href="#"><i class="fa-solid fa-gear me-2"></i>Settings</a></li>
+            <li>
+              <hr class="dropdown-divider" />
+            </li>
+            <li><a class="dropdown-item text-danger" href="#" data-admin-logout><i
+                  class="fa-solid fa-right-from-bracket me-2"></i>Logout</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE CONTENT -->
+    <div class="p-4" id="pageContent">
+
+      <!-- ===== OVERVIEW SECTION ===== -->
+      <div id="section-overview">
+        <h5 class="fw-bold mb-4">Dashboard Overview</h5>
+
+        <!-- Stat Cards -->
+        <div class="row g-4 mb-4">
+          <div class="col-md-3">
+            <div class="card stat-card">
+              <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                  <p class="text-muted small mb-1">Total Bins</p>
+                  <h3 class="fw-bold mb-0" id="statTotalBins">—</h3>
+                  <small class="text-success">Live from database</small>
+                </div>
+                <div class="stat-icon bg-success-subtle text-success">
+                  <i class="fa-solid fa-trash-can fa-lg"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card stat-card">
+              <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                  <p class="text-muted small mb-1">Full Bins</p>
+                  <h3 class="fw-bold mb-0 text-danger" id="statFullBins">—</h3>
+                  <small class="text-danger"><i class="fa-solid fa-exclamation-circle me-1"></i>Need collection</small>
+                </div>
+                <div class="stat-icon bg-danger-subtle text-danger">
+                  <i class="fa-solid fa-triangle-exclamation fa-lg"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card stat-card">
+              <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                  <p class="text-muted small mb-1">Active Collectors</p>
+                  <h3 class="fw-bold mb-0" id="statCollectors">—</h3>
+                  <small class="text-primary"><i class="fa-solid fa-circle-dot me-1"></i>On duty today</small>
+                </div>
+                <div class="stat-icon bg-primary-subtle text-primary">
+                  <i class="fa-solid fa-users fa-lg"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card stat-card">
+              <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                  <p class="text-muted small mb-1">Pending Reports</p>
+                  <h3 class="fw-bold mb-0 text-warning" id="statReports">—</h3>
+                  <small class="text-warning"><i class="fa-solid fa-clock me-1"></i>Awaiting review</small>
+                </div>
+                <div class="stat-icon bg-warning-subtle text-warning">
+                  <i class="fa-solid fa-flag fa-lg"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="overdueTasksCard" class="card border-warning shadow-sm mb-4 d-none">
+          <div class="card-header bg-warning-subtle d-flex justify-content-between align-items-center">
+            <strong data-i18n="admin.overdue.title">Overdue collection tasks</strong>
+            <span class="badge bg-warning text-dark" id="overdueTaskCount">0</span>
+          </div>
+          <div id="overdueTasksList" class="card-body p-0"></div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row g-4 mb-4">
+          <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h6 class="fw-bold mb-0">Monthly Collection Trend</h6>
+                  <select class="form-select form-select-sm w-auto">
+                    <option>Last 6 months</option>
+                    <option>Last 12 months</option>
+                  </select>
+                </div>
+                <canvas id="collectionChart" height="100"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body">
+                <h6 class="fw-bold mb-3">Waste Type Distribution</h6>
+                <canvas id="wasteTypeChart" height="200"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Map + Recent Activity -->
+        <div class="row g-4">
+          <div class="col-lg-7">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body">
+                <h6 class="fw-bold mb-3"><i class="fa-solid fa-map-location-dot me-2 text-success"></i>Bin Locations –
+                  Kombolcha</h6>
+                <div id="map" style="height:320px;"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body">
+                <h6 class="fw-bold mb-3">Recent Activity</h6>
+                <div class="timeline" id="activityFeed">
+                  <!-- Dynamic -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== BINS SECTION ===== -->
+      <div id="section-bins" class="d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h5 class="fw-bold mb-0">Waste Bins Management</h5>
+          <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addBinModal">
+            <i class="fa-solid fa-plus me-2"></i>Add Bin
+          </button>
+        </div>
+
+        <!-- Filters -->
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <input type="text" class="form-control" id="binSearch" placeholder="Search by location or ID..."
+                  aria-label="Search by location or ID..." />
+              </div>
+              <div class="col-md-3">
+                <select class="form-select" id="binZoneFilter" aria-label="Bin zone filter">
+                  <option value="">All Zones</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <select class="form-select" id="binStatusFilter" aria-label="Bin status filter">
+                  <option value="">All Status</option>
+                  <option value="full">Full (&gt;80%)</option>
+                  <option value="active">Active</option>
+                  <option value="damaged">Damaged</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <button class="btn btn-outline-success w-100" id="binSearchBtn">
+                  <i class="fa-solid fa-filter me-1"></i>Filter
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-custom mb-0">
+                <thead>
+                  <tr>
+                    <th>Bin ID</th>
+                    <th>Location</th>
+                    <th>Zone</th>
+                    <th>Type</th>
+                    <th>Fill Level</th>
+                    <th>Status</th>
+                    <th>Last Collected</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="binsTableBody">
+                  <!-- Generated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== COLLECTORS SECTION ===== -->
+      <div id="section-collectors" class="d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h5 class="fw-bold mb-0">Waste Collectors</h5>
+          <div class="d-flex gap-2"><select class="form-select form-select-sm" id="collectorStatusFilter" aria-label="Filter collectors by account status"><option value="">All account statuses</option><option>active</option><option>inactive</option><option>suspended</option><option>pending</option></select><button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addCollectorModal">
+            <i class="fa-solid fa-plus me-2"></i>Add Collector
+          </button></div>
+        </div>
+        <div class="row g-4" id="collectorsGrid">
+          <!-- Generated by JS -->
+        </div>
+      </div>
+
+      <!-- ===== REPORTS SECTION ===== -->
+      <div id="section-reports" class="d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h5 class="fw-bold mb-0">Citizen Reports</h5>
+          <div class="d-flex gap-2">
+            <span class="badge bg-danger" id="reportBadgePending">– Pending</span>
+            <span class="badge bg-warning text-dark" id="reportBadgeProgress">– In Progress</span>
+            <span class="badge bg-success" id="reportBadgeResolved">– Resolved</span>
+          </div>
+        </div>
+        <div class="card border-0 shadow-sm">
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-custom mb-0">
+                <thead>
+                  <tr>
+                    <th>Report ID</th>
+                    <th>Citizen</th>
+                    <th>Issue Type</th>
+                    <th>Location</th>
+                    <th>Zone</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="reportsTableBody">
+                  <!-- Generated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== ROUTES SECTION ===== -->
+      <div id="section-routes" class="d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h5 class="fw-bold mb-0">Collection Routes</h5>
+          <button class="btn btn-success btn-sm" onclick="openRouteModal()">
+            <i class="fa-solid fa-plus me-2"></i>Create Route
+          </button>
+        </div>
+        <div class="row g-4" id="routesGrid">
+          <!-- Generated by JS -->
+        </div>
+      </div>
+
+      <div id="section-tasks" class="d-none">
+        <h5 class="fw-bold mb-4">Assign Collection Tasks</h5>
+        <form id="collectionTaskForm" class="card border-0 shadow-sm p-3 mb-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label" for="taskRoute">Route</label><select id="taskRoute"
+                class="form-select" required></select></div>
+            <div class="col-md-3"><label class="form-label" for="taskBin">Bin</label><select id="taskBin"
+                class="form-select" required></select></div>
+            <div class="col-md-2"><label class="form-label" for="taskCollector">Collector</label><select
+                id="taskCollector" class="form-select" required></select></div>
+            <div class="col-md-2"><label class="form-label" for="taskDate">Date</label><input id="taskDate" type="date"
+                class="form-control" required /></div>
+            <div class="col-md-2"><label class="form-label" for="taskTime">Time</label><input id="taskTime" type="time"
+                class="form-control" /></div>
+            <div class="col-12"><div class="form-check"><input id="taskAllowHistorical" type="checkbox" class="form-check-input" />
+              <label class="form-check-label" for="taskAllowHistorical">Allow a past date for historical records</label></div></div>
+            <div class="col-12"><button type="submit" class="btn btn-success">Assign task</button></div>
+          </div>
+        </form>
+        <div class="card border-0 shadow-sm p-3 mb-3">
+          <h6>Filter tasks</h6>
+          <div class="row g-2">
+            <div class="col-md-3"><label for="filterTaskCollector" class="form-label">Collector</label><select id="filterTaskCollector" class="form-select"><option value="">All collectors</option></select></div>
+            <div class="col-md-3"><label for="filterTaskRoute" class="form-label">Route</label><select id="filterTaskRoute" class="form-select"><option value="">All routes</option></select></div>
+            <div class="col-md-3"><label for="filterTaskDate" class="form-label">Date</label><input id="filterTaskDate" type="date" class="form-control" /></div>
+            <div class="col-md-3"><label for="filterTaskStatus" class="form-label">Status</label><select id="filterTaskStatus" class="form-select">
+              <option value="">All statuses</option><option value="assigned">Assigned</option><option value="pending">Pending</option>
+              <option value="in_progress">In progress</option><option value="completed">Completed</option><option value="missed">Missed</option><option value="cancelled">Cancelled</option>
+            </select></div>
+          </div>
+        </div>
+        <div id="tasksContainer" class="card border-0 shadow-sm p-3"></div>
+      </div>
+
+      <div id="section-vehicles" class="d-none">
+        <h5 class="fw-bold mb-4">Fleet Vehicles</h5>
+        <form id="vehicleForm" class="card border-0 shadow-sm p-3 mb-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label" for="vehiclePlate">Plate number</label><input
+                id="vehiclePlate" class="form-control" maxlength="20" required /></div>
+            <div class="col-md-3"><label class="form-label" for="vehicleType">Type</label><select id="vehicleType"
+                class="form-select">
+                <option>truck</option>
+                <option>pickup</option>
+                <option>motorcycle</option>
+                <option>compactor</option>
+                <option>other</option>
+              </select></div>
+            <div class="col-md-3"><label class="form-label" for="vehicleCapacity">Capacity (liters)</label><input
+                id="vehicleCapacity" type="number" min="0" max="100000" class="form-control" value="0" required /></div>
+            <div class="col-md-3"><button type="submit" class="btn btn-success w-100">Add vehicle</button></div>
+          </div>
+        </form>
+        <div id="vehiclesContainer" class="card border-0 shadow-sm p-3"></div>
+      </div>
+
+      <div id="section-disposal" class="d-none">
+        <h5 class="fw-bold mb-4">Waste Disposal Centers</h5>
+        <form id="disposalCenterForm" class="card border-0 shadow-sm p-3 mb-4">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3"><label for="centerName" class="form-label">Center name</label><input id="centerName"
+                class="form-control" maxlength="255" required /></div>
+            <div class="col-md-2"><label for="centerCode" class="form-label">Center code</label><input id="centerCode"
+                class="form-control" maxlength="255" required /></div>
+            <div class="col-md-3"><label for="centerAddress" class="form-label">Address</label><input id="centerAddress"
+                class="form-control" maxlength="255" required /></div>
+            <div class="col-md-2"><label for="centerZone" class="form-label">Zone</label><select id="centerZone"
+                class="form-select">
+                <option value="">No zone</option>
+              </select></div>
+            <div class="col-md-2"><label for="centerCapacity" class="form-label">Capacity (tons)</label><input
+                id="centerCapacity" class="form-control" type="number" min="0" step="0.01" /></div>
+            <div class="col-12"><button class="btn btn-success" type="submit">Add disposal center</button></div>
+          </div>
+        </form>
+        <h6 class="fw-bold">Centers</h6>
+        <div id="disposalCentersContainer" class="card border-0 shadow-sm p-3 mb-4"></div>
+        <h6 class="fw-bold">Smart-bin connectivity</h6>
+        <div id="deviceStatusContainer" class="card border-0 shadow-sm p-3 mb-4"></div>
+        <div id="deviceReadingsContainer" class="card border-0 shadow-sm p-3 mb-4 d-none" aria-live="polite"></div>
+        <h6 class="fw-bold">Waste delivery records</h6>
+        <div class="card border-0 shadow-sm p-3 mb-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-4"><label for="transferFrom" class="form-label">Delivered from</label><input id="transferFrom" type="date" class="form-control" /></div>
+            <div class="col-md-4"><label for="transferTo" class="form-label">Delivered to</label><input id="transferTo" type="date" class="form-control" /></div>
+            <div class="col-md-4"><button id="transferFilterReset" class="btn btn-outline-secondary">Clear dates</button></div>
+          </div>
+          <div id="weightComparison" class="mt-3" aria-live="polite"></div>
+        </div>
+        <div id="wasteTransfersContainer" class="card border-0 shadow-sm p-3"></div>
+      </div>
+
+      <!-- ===== CREATE / EDIT ROUTE MODAL ===== -->
+      <div class="modal fade" id="routeModal" tabindex="-1" aria-labelledby="routeModalTitle">
+        <div class="modal-dialog modal-lg">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title fw-bold" id="routeModalTitle">Create Collection Route</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="routeForm">
+              <div class="modal-body">
+                <input type="hidden" id="routeId" />
+                <div class="mb-3">
+                  <label class="form-label" for="routeName">Route name</label>
+                  <input id="routeName" class="form-control" maxlength="150" required />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="routeCollector">Collector</label>
+                  <select id="routeCollector" class="form-select">
+                    <option value="">Unassigned</option>
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="routeStatus">Status</label>
+                  <select id="routeStatus" class="form-select">
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="suspended">Suspended</option>
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="routeBins">Bins (select multiple; displayed in route order)</label>
+                  <select id="routeBins" class="form-select" multiple size="8"></select>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-success">Save Route</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== ANALYTICS SECTION ===== -->
+      <div id="section-analytics" class="d-none">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h5 class="fw-bold mb-1">Analytics & Reports</h5>
+            <div class="text-muted small">Operational performance for the selected collection dates</div>
+          </div>
+          <div class="d-flex flex-wrap gap-2 align-items-end">
+            <label class="small">Report period<select id="analyticsPeriod" class="form-select form-select-sm">
+              <option value="">Custom dates</option>
+              <option value="month">This month</option>
+              <option value="previous-month">Last month</option>
+              <option value="year">This year</option>
+              <option value="previous-year">Last year</option>
+            </select></label>
+            <label class="small">From<input id="analyticsFrom" class="form-control form-control-sm" type="date"
+                aria-label="Analytics from"></label>
+            <label class="small">To<input id="analyticsTo" class="form-control form-control-sm" type="date"
+                aria-label="Analytics to"></label>
+            <label class="small">Zone<select id="analyticsZone" class="form-select form-select-sm"><option value="">All zones</option></select></label>
+            <label class="small">Collector<select id="analyticsCollector" class="form-select form-select-sm"><option value="">All collectors</option></select></label>
+            <button id="analyticsApply" class="btn btn-sm btn-success">Apply</button>
+            <button id="analyticsExcel" class="btn btn-sm btn-outline-success">Download Excel workbook</button>
+            <button id="analyticsPdf" class="btn btn-sm btn-outline-secondary">PDF / Print</button>
+          </div>
+        </div>
+        <p id="analyticsEmpty" class="alert alert-info d-none" role="status">No collections exist for the selected dates and filters.</p>
+        <div id="analyticsSummary" class="row g-3 mb-4"></div>
+        <div class="row g-3">
+          <div class="col-xl-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h6>Daily Collection (kg)</h6><canvas id="analyticsDailyChart" height="120"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-xl-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h6>Weekly Collection (kg)</h6><canvas id="analyticsWeeklyChart" height="120"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body">
+                <h6>Monthly Waste Trends (kg)</h6><canvas id="analyticsMonthlyChart" height="75"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h6>Zone Comparison</h6>
+                <div id="analyticsZones"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h6>Collector Performance</h6>
+                <div id="analyticsCollectors"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h6>Vehicle Performance</h6>
+                <p class="small text-muted">Counts collections explicitly attributed to a uniquely assigned active
+                  vehicle. Historical and ambiguous assignments remain unattributed.</p>
+                <div id="analyticsVehicles"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h6>Waste Classification</h6>
+                <div id="analyticsWasteTypes"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h6>Missed Collection Tasks</h6>
+                <div id="analyticsMissed"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h6>Frequently Reported Overflow Bins</h6>
+                <p class="small text-muted">Includes bins with overflow reports in the selected period and bins
+                  currently at 85% fill or higher.</p>
+                <div id="analyticsOverflow"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="section-activity-log" class="d-none">
+        <h5 class="fw-bold mb-3">Administrator Activity Log</h5>
+        <div class="row g-2 mb-3"><div class="col-md-3"><input id="activityFrom" type="date" class="form-control" aria-label="Activity from date"></div><div class="col-md-3"><input id="activityTo" type="date" class="form-control" aria-label="Activity to date"></div><div class="col-md-3"><input id="activitySearch" class="form-control" placeholder="Filter action or description" aria-label="Filter activity"></div><div class="col-md-2"><button id="activityApply" class="btn btn-outline-success">Apply filters</button></div></div>
+        <div id="activityLogContainer" class="card border-0 shadow-sm p-3" aria-live="polite"></div>
+      </div>
+
+      <div id="section-schedule" class="d-none">
+        <h5 class="fw-bold mb-4">Collection Schedule</h5>
+        <form id="scheduleForm" class="card border-0 shadow-sm p-3 mb-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label" for="scheduleRoute">Route</label><select id="scheduleRoute"
+                class="form-select" required></select></div>
+            <div class="col-md-3"><label class="form-label" for="scheduleZone">Zone</label><select id="scheduleZone"
+                class="form-select" required></select></div>
+            <div class="col-md-2"><label class="form-label" for="scheduleDay">Day</label><select id="scheduleDay"
+                class="form-select" required>
+                <option>monday</option>
+                <option>tuesday</option>
+                <option>wednesday</option>
+                <option>thursday</option>
+                <option>friday</option>
+                <option>saturday</option>
+                <option>sunday</option>
+              </select></div>
+            <div class="col-md-2"><label class="form-label" for="scheduleTime">Pickup time</label><input
+                id="scheduleTime" class="form-control" type="time" required /></div>
+            <div class="col-md-2"><button class="btn btn-success w-100" type="submit">Add schedule</button></div>
+          </div>
+        </form>
+        <div class="card border-0 shadow-sm p-4">
+          <div id="scheduleContainer"></div>
+        </div>
+      </div>
+
+      <div id="section-zones" class="d-none">
+        <h5 class="fw-bold mb-4">City Zones</h5>
+        <form id="zoneForm" class="card border-0 shadow-sm p-3 mb-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-4"><label class="form-label" for="zoneName">Zone name</label><input id="zoneName"
+                class="form-control" maxlength="100" required /></div>
+            <div class="col-md-3"><label class="form-label" for="zoneCode">Code</label><input id="zoneCode"
+                class="form-control" maxlength="20" required /></div>
+            <div class="col-md-3"><label class="form-label" for="zoneKebele">Kebele</label><input id="zoneKebele"
+                class="form-control" maxlength="100" /></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-success w-100">Add zone</button></div>
+          </div>
+        </form>
+        <div class="row g-4" id="zonesGrid"></div>
+      </div>
+
+      <div id="section-citizens" class="d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4"><h5 class="fw-bold mb-0">Registered Citizens</h5><select class="form-select form-select-sm w-auto" id="citizenStatusFilter" aria-label="Filter citizens by account status"><option value="">All account statuses</option><option>active</option><option>inactive</option><option>suspended</option><option>pending</option></select></div>
+        <div class="card border-0 shadow-sm">
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-custom mb-0">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Zone</th>
+                    <th>Registered</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="citizensTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== RECYCLING ANALYTICS SECTION ===== -->
+      <div id="section-recycling" class="d-none">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <h5 class="fw-bold mb-0"><i class="fa-solid fa-recycle me-2 text-success"></i>Recycling &amp; Waste
+            Classification</h5>
+          <div class="d-flex gap-2 align-items-center flex-wrap">
+            <input type="date" id="recyclingFrom" class="form-control form-control-sm" style="width:140px;" />
+            <span class="text-muted small">to</span>
+            <input type="date" id="recyclingTo" class="form-control form-control-sm" style="width:140px;" />
+            <button class="btn btn-success btn-sm" onclick="loadRecyclingAnalytics()">
+              <i class="fa-solid fa-rotate-right me-1"></i>Refresh
+            </button>
+          </div>
+        </div>
+
+        <!-- Separation summary cards -->
+        <div class="row g-3 mb-4" id="recyclingCards">
+          <div class="col-md-3">
+            <div class="card stat-card border-0 shadow-sm">
+              <div class="card-body">
+                <p class="text-muted small mb-1">Total Weight Collected</p>
+                <h3 class="fw-bold" id="recTotalWeight">—</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card stat-card border-0 shadow-sm">
+              <div class="card-body">
+                <p class="text-muted small mb-1">Diverted from Landfill</p>
+                <h3 class="fw-bold text-success" id="recDiverted">—</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card stat-card border-0 shadow-sm">
+              <div class="card-body">
+                <p class="text-muted small mb-1">Separation Rate</p>
+                <h3 class="fw-bold text-primary" id="recSeparationRate">—</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card stat-card border-0 shadow-sm">
+              <div class="card-body">
+                <p class="text-muted small mb-1">Sent to Landfill</p>
+                <h3 class="fw-bold text-danger" id="recLandfill">—</h3>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-type breakdown table -->
+        <div class="row g-4 mb-4">
+          <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h6 class="fw-bold mb-3">Collections by Waste Type</h6>
+                <div class="table-responsive">
+                  <table class="table table-custom mb-0">
+                    <thead>
+                      <tr>
+                        <th>Type</th>
+                        <th>Collections</th>
+                        <th>Weight (kg)</th>
+                        <th>Share</th>
+                      </tr>
+                    </thead>
+                    <tbody id="recyclingTypeTable">
+                      <tr>
+                        <td colspan="4" class="text-center text-muted py-3">
+                          <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading…
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h6 class="fw-bold mb-3">Bin Inventory by Type</h6>
+                <div class="table-responsive">
+                  <table class="table table-custom mb-0">
+                    <thead>
+                      <tr>
+                        <th>Type</th>
+                        <th>Total bins</th>
+                        <th>Operational</th>
+                        <th>Avg fill %</th>
+                      </tr>
+                    </thead>
+                    <tbody id="recyclingBinTable">
+                      <tr>
+                        <td colspan="4" class="text-center text-muted py-3">
+                          <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading…
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Separation progress bars -->
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h6 class="fw-bold mb-3">Waste Separation Performance</h6>
+            <div id="separationBars">
+              <div class="text-center text-muted py-3"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading…</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zone breakdown -->
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h6 class="fw-bold mb-3">Collections by Zone &amp; Type</h6>
+            <div class="table-responsive">
+              <table class="table table-custom mb-0">
+                <thead id="recyclingZoneHead">
+                  <tr>
+                    <th>Zone</th>
+                    <th>general</th>
+                    <th>recyclable</th>
+                    <th>organic</th>
+                    <th>hazardous</th>
+                  </tr>
+                </thead>
+                <tbody id="recyclingZoneTable">
+                  <tr>
+                    <td colspan="5" class="text-center text-muted py-3">
+                      <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading…
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="section-settings" class="d-none">
+        <h5 class="fw-bold mb-4">System Settings</h5>
+        <form id="settingsForm" class="row g-4">
+          <div class="col-md-6">
+            <div class="card border-0 shadow-sm p-4">
+              <h6 class="fw-bold mb-3">General Settings</h6>
+              <div class="mb-3">
+                <label class="form-label" for="settingSystemName">System Name</label>
+                <input id="settingSystemName" type="text" class="form-control" maxlength="120" required />
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="settingAdminEmail">Admin Email</label>
+                <input id="settingAdminEmail" type="email" class="form-control" required />
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="settingCity">City</label>
+                <input id="settingCity" type="text" class="form-control" maxlength="150" required />
+              </div>
+              <button class="btn btn-success" type="submit">Save Changes</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+    </div><!-- end pageContent -->
+  </div><!-- end main-content -->
+
+  <!-- ===== ADD BIN MODAL ===== -->
+  <div class="modal fade" id="addBinModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="fa-solid fa-trash-can me-2 text-success"></i>Add New Bin</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="addBinForm">
+            <div class="mb-3">
+              <label class="form-label">Location Description</label>
+              <input type="text" id="newBinLocation" class="form-control" placeholder="e.g., Near Market Street, Zone 3"
+                required aria-label="Location Description" />
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label">Zone</label>
+                <select id="newBinZone" class="form-select" required aria-label="Zone">
+                  <option value="">Select zone…</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Waste Type</label>
+                <select id="newBinType" class="form-select" required aria-label="Waste Type">
+                  <option value="general">General</option>
+                  <option value="recyclable">Recyclable</option>
+                  <option value="organic">Organic</option>
+                  <option value="hazardous">Hazardous</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" id="newBinSmart" />
+              <label class="form-check-label" for="newBinSmart">This is an IoT smart bin</label>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label">Latitude</label>
+                <input type="text" id="newBinLat" class="form-control" placeholder="11.XXXX" aria-label="Latitude" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Longitude</label>
+                <input type="text" id="newBinLng" class="form-control" placeholder="39.XXXX" aria-label="Longitude" />
+              </div>
+            </div>
+            <div class="alert alert-warning small mb-0" role="note">Without both GPS coordinates, this bin cannot appear on the map.</div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-success" onclick="addBin()">Add Bin</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ADD COLLECTOR MODAL ===== -->
+  <div class="modal fade" id="addCollectorModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-plus me-2 text-success"></i>Add Collector</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="addCollectorForm">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">First Name</label>
+                <input type="text" id="colFirstName" class="form-control" placeholder="Abebe" aria-label="First Name" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Last Name</label>
+                <input type="text" id="colLastName" class="form-control" placeholder="Kebede" aria-label="Last Name" />
+              </div>
+              <div class="col-12">
+                <label class="form-label">Email</label>
+                <input type="email" id="colEmail" class="form-control" placeholder="collector@email.com"
+                  aria-label="Email" />
+              </div>
+              <div class="col-12">
+                <label class="form-label">Phone</label>
+                <input type="tel" id="colPhone" class="form-control" placeholder="+251 9XX XXX XXX"
+                  aria-label="Phone" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Assigned Zone</label>
+                <select id="colZone" class="form-select" aria-label="Assigned Zone">
+                  <option value="">Select zone…</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Password</label>
+                <input type="password" id="colPassword" class="form-control" placeholder="Min. 8 chars"
+                  aria-label="Password" />
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-success" onclick="addCollector()">Add Collector</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== EDIT BIN MODAL ===== -->
+  <div class="modal fade" id="editBinModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="fa-solid fa-pencil me-2 text-warning"></i>Edit Bin</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="editBinId" />
+          <div class="mb-3">
+            <label class="form-label">Bin Code</label>
+            <input type="text" id="editBinCode" class="form-control" readonly aria-label="Bin Code" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Location Description</label>
+            <input type="text" id="editBinLocation" class="form-control" required aria-label="Location Description" />
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label" for="editBinLat">Latitude</label>
+              <input type="number" id="editBinLat" class="form-control" min="-90" max="90" step="any" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="editBinLng">Longitude</label>
+              <input type="number" id="editBinLng" class="form-control" min="-180" max="180" step="any" />
+            </div>
+          </div>
+          <div class="alert alert-warning small" role="note">Without both GPS coordinates, this bin cannot appear on the map.</div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Fill Level (%)</label>
+              <input type="number" id="editBinFill" class="form-control" min="0" max="100"
+                aria-label="Fill Level (%)" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Status</label>
+              <select id="editBinStatus" class="form-select" aria-label="Status">
+                <option value="active">Active</option>
+                <option value="full">Full</option>
+                <option value="damaged">Damaged</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-warning" id="saveBinBtn" onclick="saveBinEdit()">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="../vendor/chart/chart.umd.min.js"></script>
+  <script src="../vendor/leaflet/leaflet.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/admin.js"></script>
+  <script>
+    // Populate zone dropdowns in modals from API
+    async function populateZoneDropdowns() {
+      try {
+        const res = await Utils.apiCall('/zones');
+        const zones = res.data || [];
+        const optionHtml = z => `<option value="${Number(z.id)}">${Utils.escapeHtml(z.name)}</option>`;
+        const binZoneSel = document.getElementById('newBinZone');
+        const filterZoneSel = document.getElementById('binZoneFilter');
+        // New bins may only go into active zones; the filter can list every zone (including inactive ones).
+        if (binZoneSel) binZoneSel.innerHTML = '<option value="">Select zone…</option>' +
+          zones.filter(z => z.status === 'active').map(optionHtml).join('');
+        if (filterZoneSel) filterZoneSel.innerHTML = '<option value="">All Zones</option>' +
+          zones.map(optionHtml).join('');
+      } catch { /* zones not critical — modals still work */ }
+    }
+    document.addEventListener('DOMContentLoaded', populateZoneDropdowns);
+  </script>
+  <script src="../js/i18n.js"></script>
+  <script>I18n.init();</script>
+</body>
+
+</html>

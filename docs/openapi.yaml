@@ -1,0 +1,703 @@
+openapi: 3.1.1
+info:
+  title: Smart West Collection System API
+  version: 1.0.0
+  description: >-
+    API contract for Smart West. Protected routes require a Sanctum bearer token
+    sent in the Authorization header. Tokens are issued on login and expire after
+    eight hours server-side.
+servers:
+  - url: http://localhost:8000/api
+    description: Local Laravel server
+tags:
+  - { name: Authentication }
+  - { name: Dashboard }
+  - { name: Bins }
+  - { name: Reports }
+  - { name: Users }
+  - { name: Zones }
+  - { name: Routes }
+  - { name: Notifications }
+  - { name: IoT }
+security:
+  - sanctumBearer: []
+paths:
+  /auth/register:
+    post:
+      tags: [Authentication]
+      security: []
+      summary: Register a citizen account awaiting administrator approval
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [first_name, last_name, email, password, password_confirmation]
+              properties:
+                first_name: { type: string, maxLength: 100 }
+                last_name: { type: string, maxLength: 100 }
+                email: { type: string, format: email }
+                phone: { type: [string, 'null'], maxLength: 20, description: 'Ethiopian mobile number (+2519… or 09…); spaces and dashes are stripped automatically' }
+                zone_id: { type: [integer, 'null'], description: 'ID of the citizen''s registered zone (from GET /zones); omit to leave unassigned' }
+                password: { type: string, minLength: 8, description: 'At least 8 characters, must include letters and numbers' }
+                password_confirmation: { type: string }
+      responses:
+        '201':
+          description: Pending account created; no token is issued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationResponse' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/login:
+    post:
+      tags: [Authentication]
+      security: []
+      summary: Sign in an active account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Authenticated. Returns a Sanctum bearer token in the JSON body. Store it and send it as `Authorization: Bearer <token>` on all subsequent requests.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, example: Login successful. }
+                  token: { type: string, description: Sanctum bearer token (expires after 8 hours). }
+                  user: { $ref: '#/components/schemas/User' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/forgot-password:
+    post:
+      tags: [Authentication]
+      security: []
+      summary: Send a password reset link when the address belongs to an active account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '200': { description: Generic response that does not disclose account existence }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/reset-password:
+    post:
+      tags: [Authentication]
+      security: []
+      summary: Reset password with a valid email token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, token, password, password_confirmation]
+              properties:
+                email: { type: string, format: email }
+                token: { type: string }
+                password: { type: string, minLength: 8 }
+                password_confirmation: { type: string }
+      responses:
+        '200': { description: Password reset and existing API tokens revoked }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/me:
+    get:
+      tags: [Authentication]
+      summary: Return the authenticated user's profile
+      responses:
+        '200': { description: User profile }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Revoke the token used for this request
+      responses:
+        '200': { description: Logged out }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /auth/profile:
+    put:
+      tags: [Authentication]
+      summary: Update the authenticated user's own name and phone (role, status and zone cannot be changed here)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name: { type: string, maxLength: 100 }
+                last_name: { type: string, maxLength: 100 }
+                phone: { type: string, nullable: true, description: 'Ethiopian mobile number (+2519… or 09…); spaces and dashes are ignored' }
+      responses:
+        '200': { description: Updated profile }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/password:
+    put:
+      tags: [Authentication]
+      summary: Change the authenticated user's own password (all other tokens are revoked; limited to 5 attempts per minute)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, password, password_confirmation]
+              properties:
+                current_password: { type: string, format: password }
+                password: { type: string, format: password, minLength: 8, description: 'Letters and numbers, different from the current password' }
+                password_confirmation: { type: string, format: password }
+      responses:
+        '200': { description: Password changed }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /stats:
+    get:
+      tags: [Dashboard]
+      security: []
+      summary: Read public aggregate counts
+      responses:
+        '200': { description: Public statistics }
+  /dashboard/admin:
+    get:
+      tags: [Dashboard]
+      summary: Read management metrics (administrator only)
+      responses:
+        '200': { description: Dashboard aggregates }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /dashboard/collector:
+    get:
+      tags: [Dashboard]
+      summary: Read the current collector's assigned route and progress
+      responses:
+        '200': { description: Collector dashboard data }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /dashboard/citizen:
+    get:
+      tags: [Dashboard]
+      summary: Read the current citizen's reports and nearby bins
+      responses:
+        '200': { description: Citizen dashboard data }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /bins:
+    get:
+      tags: [Bins]
+      summary: List bins with optional filters (admin - all; collector - bins on their active routes; citizen - own zone)
+      parameters:
+        - { in: query, name: zone_id, schema: { type: integer } }
+        - { in: query, name: status, schema: { type: string, enum: [active, full, damaged, inactive] } }
+        - { in: query, name: waste_type, schema: { type: string, enum: [general, recyclable, organic, hazardous] } }
+        - { in: query, name: full_only, schema: { type: boolean } }
+        - { in: query, name: per_page, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: Paginated bin results }
+    post:
+      tags: [Bins]
+      summary: Create a bin (administrator only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [zone_id, location_description, waste_type]
+              properties:
+                zone_id: { type: integer }
+                location_description: { type: string, maxLength: 255 }
+                latitude: { type: [number, 'null'], minimum: -90, maximum: 90 }
+                longitude: { type: [number, 'null'], minimum: -180, maximum: 180 }
+                waste_type: { type: string, enum: [general, recyclable, organic, hazardous] }
+                capacity_liters: { type: integer, minimum: 50, maximum: 10000 }
+      responses:
+        '201': { description: Bin created }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /bins/{bin}:
+    parameters:
+      - { $ref: '#/components/parameters/BinId' }
+    get:
+      tags: [Bins]
+      summary: Read bin details and recent collections
+      responses:
+        '200': { description: Bin details }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Bins]
+      summary: Update a bin (administrator only)
+      responses:
+        '200': { description: Bin updated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Bins]
+      summary: Delete a bin without collection history (administrator only)
+      responses:
+        '200': { description: Bin deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: Existing collection history protects this bin }
+  /bins/{bin}/collect:
+    post:
+      tags: [Bins]
+      summary: Record collection for an assigned route bin
+      parameters:
+        - { $ref: '#/components/parameters/BinId' }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                idempotency_key: { type: string, format: uuid, description: Replays of the same collector request return the original successful result. }
+                route_id: { type: integer }
+                task_id: { type: integer }
+                waste_weight_kg: { type: [number, 'null'], minimum: 0, maximum: 10000 }
+                notes: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '200': { description: Collection recorded and fill level reset }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Duplicate collection or bin became unavailable }
+  /bins/{bin}/fill-level:
+    patch:
+      tags: [Bins]
+      summary: Update fill level (administrator only)
+      parameters:
+        - { $ref: '#/components/parameters/BinId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fill_level]
+              properties:
+                fill_level: { type: integer, minimum: 0, maximum: 100 }
+      responses:
+        '200': { description: Fill level updated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /bins/{bin}/device-token:
+    post:
+      tags: [IoT]
+      summary: Register or rotate a smart-bin device credential (administrator only)
+      parameters:
+        - { $ref: '#/components/parameters/BinId' }
+      responses:
+        '201': { description: One-time plaintext token and device code returned }
+        '422': { description: Bin is not configured as a smart bin }
+  /devices/fill-level:
+    patch:
+      tags: [IoT]
+      security:
+        - deviceBearer: []
+      summary: Submit a sensor reading using the device bearer token
+      description: A duplicate reading_id is acknowledged but does not create history or change the bin fill level. Each device must generate a unique ID for each reading.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fill_level, reading_id]
+              properties:
+                fill_level: { type: integer, minimum: 0, maximum: 100 }
+                reading_id: { type: string, maxLength: 100 }
+                reported_at: { type: [string, 'null'], format: date-time }
+      responses:
+        '200': { description: Reading accepted or duplicate acknowledged }
+        '401': { description: Invalid device bearer token }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /devices:
+    get:
+      tags: [IoT]
+      summary: List smart-bin devices and connectivity status (administrator only)
+      responses:
+        '200': { description: Device identifiers, last communication time, and online, offline, or never-connected state }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /bins/{bin}/device-readings:
+    get:
+      tags: [IoT]
+      summary: Read paginated sensor history for a bin (administrator only)
+      parameters:
+        - { $ref: '#/components/parameters/BinId' }
+      responses:
+        '200': { description: Sensor history ordered by server received time }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /reports:
+    get:
+      tags: [Reports]
+      summary: List reports; citizens receive their own reports only
+      parameters:
+        - { in: query, name: status, schema: { type: string, enum: [pending, in_progress, resolved, rejected] } }
+        - { in: query, name: zone_id, schema: { type: integer } }
+        - { in: query, name: priority, schema: { type: string, enum: [low, medium, high] } }
+        - { in: query, name: per_page, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: Paginated reports }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Reports]
+      summary: Submit a citizen report with an optional photo (only for the citizen's registered zone; 422 if the citizen has no zone, or the zone/bin belongs elsewhere, or the bin is inactive or deleted)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [issue_type, location_description, description]
+              properties:
+                issue_type: { type: string, enum: [overflowing_bin, missed_pickup, illegal_dumping, damaged_bin, bad_odor, other] }
+                priority: { type: string, enum: [low, medium, high] }
+                location_description: { type: string, maxLength: 255 }
+                description: { type: string, maxLength: 2000 }
+                bin_id: { type: integer }
+                zone_id: { type: integer }
+                photo: { type: string, format: binary }
+      responses:
+        '201': { description: Report created }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /reports/{report}:
+    parameters:
+      - { $ref: '#/components/parameters/ReportId' }
+    get:
+      tags: [Reports]
+      summary: Read a report (owner, assigned collector, or administrator)
+      responses:
+        '200': { description: Report details }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /reports/{report}/photo:
+    get:
+      tags: [Reports]
+      summary: Download the report photo (owner, assigned collector, or administrator)
+      description: Photos are stored privately; the storage path is never returned by the API (see `has_photo`).
+      parameters:
+        - { $ref: '#/components/parameters/ReportId' }
+      responses:
+        '200': { description: Image (image/jpeg, image/png or image/webp) }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /reports/{report}/updates:
+    get:
+      tags: [Reports]
+      summary: Read report status history
+      parameters:
+        - { $ref: '#/components/parameters/ReportId' }
+      responses:
+        '200': { description: Status history }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /reports/{report}/resolve:
+    patch:
+      tags: [Reports]
+      summary: Resolve a report with notes (administrator or assigned collector)
+      description: Administrators may resolve any report. Collectors may resolve only reports assigned to their account; other collectors receive 403.
+      parameters:
+        - { $ref: '#/components/parameters/ReportId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution_notes]
+              properties:
+                resolution_notes: { type: string, maxLength: 2000 }
+      responses:
+        '200': { description: 'Resolved with history, audit, and notification entries' }
+        '403': { description: Caller is not an administrator or is a collector not assigned to this report }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /reports/{report}/assign:
+    patch:
+      tags: [Reports]
+      summary: Assign report to an active collector (administrator only)
+      parameters:
+        - { $ref: '#/components/parameters/ReportId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [collector_id]
+              properties:
+                collector_id: { type: integer }
+      responses:
+        '200': { description: Report assigned }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /reports/{report}/reject:
+    patch:
+      tags: [Reports]
+      summary: Reject a report with a reason (administrator or assigned collector)
+      description: Administrators may reject any report. Collectors may reject only reports assigned to their account; other collectors receive 403.
+      parameters:
+        - { $ref: '#/components/parameters/ReportId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rejection_reason]
+              properties:
+                rejection_reason: { type: string, maxLength: 1000 }
+      responses:
+        '200': { description: Report rejected }
+        '403': { description: Caller is not an administrator or is a collector not assigned to this report }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /users:
+    get:
+      tags: [Users]
+      summary: List users (administrator only)
+      parameters:
+        - { in: query, name: role, schema: { type: string, enum: [admin, collector, citizen] } }
+        - { in: query, name: per_page, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: Paginated users }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Users]
+      summary: Create a collector or admin account (administrator only; citizens self-register and are approved)
+      responses:
+        '201': { description: User created }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /users/{user}:
+    parameters:
+      - { $ref: '#/components/parameters/UserId' }
+    get:
+      tags: [Users]
+      summary: Read user (administrator only)
+      responses:
+        '200': { description: User details }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Users]
+      summary: Update user (administrator only)
+      responses:
+        '200': { description: User updated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /users/{user}/approve:
+    patch:
+      tags: [Users]
+      summary: Approve a pending citizen
+      parameters:
+        - { $ref: '#/components/parameters/UserId' }
+      responses:
+        '200': { description: Account activated and notification recorded }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Account is no longer pending }
+  /users/{user}/deactivate:
+    patch:
+      tags: [Users]
+      summary: Deactivate user (administrator only)
+      parameters:
+        - { $ref: '#/components/parameters/UserId' }
+      responses:
+        '200': { description: User deactivated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /zones:
+    get:
+      tags: [Zones]
+      security: []
+      summary: List zones
+      responses:
+        '200': { description: Zone list }
+    post:
+      tags: [Zones]
+      summary: Create zone (administrator only)
+      responses:
+        '201': { description: Zone created }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /zones/{zone}:
+    put:
+      tags: [Zones]
+      summary: Update zone (administrator only)
+      parameters:
+        - { $ref: '#/components/parameters/ZoneId' }
+      responses:
+        '200': { description: Zone updated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /routes:
+    get:
+      tags: [Routes]
+      summary: List all admin routes or routes assigned to the collector
+      responses:
+        '200': { description: Visible route list }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Routes]
+      summary: Create route (administrator only)
+      description: Active routes may include only active or full bins. A bin cannot be assigned to multiple active routes.
+      responses:
+        '201': { description: Route created }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /collector/reports:
+    get:
+      tags: [Reports]
+      summary: List reports assigned to the authenticated collector
+      responses:
+        '200': { description: Paginated reports assigned to this collector only }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /schedules:
+    get:
+      tags: [Routes]
+      summary: List active pickup schedules
+      responses:
+        '200': { description: Schedules with route, collector, and zone details }
+    post:
+      tags: [Routes]
+      summary: Create a pickup schedule (administrator only)
+      responses:
+        '201': { description: Schedule created }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /schedules/{schedule}:
+    put:
+      tags: [Routes]
+      summary: Update a pickup schedule (administrator only)
+      parameters:
+        - { in: path, name: schedule, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: Schedule updated }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Routes]
+      summary: Delete a pickup schedule (administrator only)
+      parameters:
+        - { in: path, name: schedule, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: Schedule deleted }
+  /settings:
+    get:
+      tags: [Users]
+      summary: Read system settings (administrator only)
+      responses:
+        '200': { description: System name, admin email, and city }
+    put:
+      tags: [Users]
+      summary: Update system settings (administrator only)
+      responses:
+        '200': { description: Settings saved }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /routes/{route}:
+    parameters:
+      - { $ref: '#/components/parameters/RouteId' }
+    get:
+      tags: [Routes]
+      summary: Read route details (administrator only)
+      responses:
+        '200': { description: Route details }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [Routes]
+      summary: Update route (administrator only)
+      description: Activating a route or changing its stops validates operational bins and rejects conflicts with other active routes.
+      responses:
+        '200': { description: Route updated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Routes]
+      summary: Delete route (administrator only)
+      responses:
+        '200': { description: Route deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: List the authenticated user's notifications
+      parameters:
+        - { in: query, name: unread_only, schema: { type: boolean } }
+      responses:
+        '200': { description: Paginated notifications for this user }
+  /notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Count this user's unread notifications
+      responses:
+        '200': { description: Unread count }
+  /notifications/{notification}/read:
+    patch:
+      tags: [Notifications]
+      summary: Mark an owned notification as read
+      parameters:
+        - { $ref: '#/components/parameters/NotificationId' }
+      responses:
+        '200': { description: Notification marked read }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /notifications/mark-all-read:
+    post:
+      tags: [Notifications]
+      summary: Mark all notifications owned by the authenticated user as read
+      responses:
+        '200': { description: Notifications marked read }
+components:
+  securitySchemes:
+    sanctumBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum token
+    deviceBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: Provisioned smart-bin token
+  parameters:
+    BinId: { in: path, name: bin, required: true, schema: { type: integer, minimum: 1 } }
+    ReportId: { in: path, name: report, required: true, schema: { type: integer, minimum: 1 } }
+    UserId: { in: path, name: user, required: true, schema: { type: integer, minimum: 1 } }
+    ZoneId: { in: path, name: zone, required: true, schema: { type: integer, minimum: 1 } }
+    RouteId: { in: path, name: route, required: true, schema: { type: integer, minimum: 1 } }
+    NotificationId: { in: path, name: notification, required: true, schema: { type: integer, minimum: 1 } }
+  responses:
+    Unauthenticated: { description: Authentication required or session expired }
+    Forbidden: { description: Authenticated user lacks the required role or ownership }
+    NotFound: { description: Record not found }
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message: { type: string }
+              errors:
+                type: object
+                additionalProperties:
+                  type: array
+                  items: { type: string }
+    RateLimited:
+      description: Too many requests; retry after the indicated delay
+      headers:
+        Retry-After: { schema: { type: integer } }
+  schemas:
+    RegistrationResponse:
+      type: object
+      properties:
+        message: { type: string }
+        user:
+          type: object
+          properties:
+            id: { type: integer }
+            email: { type: string, format: email }
+            role: { const: citizen }
+            status: { const: pending }

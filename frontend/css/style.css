@@ -1,0 +1,474 @@
+/* ============================================
+   SmartWaste Kombolcha - Main Stylesheet
+   ============================================ */
+
+:root {
+  --primary-green: #198754;
+  --dark-green: #146c43;
+  --light-green: #d1e7dd;
+  --dark-bg: #0f1923;
+  --card-shadow: 0 4px 20px rgba(0,0,0,0.08);
+}
+
+.swk-update-banner {
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  left: 1rem;
+  z-index: 2000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  padding: .85rem 1rem;
+  border-radius: .6rem;
+  background: #146c43;
+  color: white;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, .2);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #333;
+  scroll-behavior: smooth;
+}
+
+/* ===== NAVBAR ===== */
+#mainNav {
+  background: rgba(15, 25, 35, 0.95);
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+  padding: 12px 0;
+}
+
+#mainNav.scrolled {
+  padding: 8px 0;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+
+.navbar-brand span { font-size: 1.2rem; }
+
+/* ===== HERO ===== */
+.hero-section {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f1923 0%, #1a2f1a 50%, #0f1923 100%);
+  position: relative;
+  overflow: hidden;
+  padding-top: 80px;
+}
+
+.hero-section::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(ellipse at center, rgba(25, 135, 84, 0.08) 0%, transparent 70%);
+  animation: pulse 8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.hero-icon {
+  font-size: 280px;
+  color: rgba(25, 135, 84, 0.15);
+  filter: drop-shadow(0 0 60px rgba(25, 135, 84, 0.3));
+  animation: float 6s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-20px); }
+}
+
+/* ===== FEATURE CARDS ===== */
+.feature-card {
+  transition: all 0.3s ease;
+  border-radius: 16px !important;
+}
+
+.feature-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 40px rgba(25, 135, 84, 0.15) !important;
+}
+
+.feature-icon {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ===== HOW IT WORKS ===== */
+.step-circle {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+/* ===== STATS SECTION ===== */
+#stats {
+  background: linear-gradient(135deg, #198754, #146c43) !important;
+}
+
+/* ===== BUTTONS ===== */
+.btn-success {
+  background: var(--primary-green);
+  border-color: var(--primary-green);
+  transition: all 0.3s ease;
+}
+
+.btn-success:hover {
+  background: var(--dark-green);
+  border-color: var(--dark-green);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(25, 135, 84, 0.4);
+}
+
+/* ===== ADMIN DASHBOARD ===== */
+.sidebar {
+  width: 260px;
+  min-height: 100vh;
+  background: linear-gradient(180deg, #0f1923 0%, #1a2f1a 100%);
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  transition: all 0.3s ease;
+  overflow-y: auto;
+}
+
+.sidebar.collapsed {
+  width: 70px;
+}
+
+.sidebar-brand {
+  padding: 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.sidebar-nav .nav-link {
+  color: rgba(255,255,255,0.65);
+  padding: 12px 20px;
+  border-radius: 8px;
+  margin: 2px 8px;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sidebar-nav .nav-link:hover,
+.sidebar-nav .nav-link.active {
+  color: #fff;
+  background: rgba(25, 135, 84, 0.3);
+  border-left: 3px solid var(--primary-green);
+}
+
+.sidebar-nav .nav-link i {
+  width: 20px;
+  text-align: center;
+  font-size: 1rem;
+}
+
+.main-content {
+  margin-left: 260px;
+  min-height: 100vh;
+  background: #f4f6f9;
+  transition: all 0.3s ease;
+}
+
+.main-content.expanded {
+  margin-left: 70px;
+}
+
+/* ===== STAT CARDS ===== */
+.stat-card {
+  border-radius: 16px !important;
+  border: none !important;
+  box-shadow: var(--card-shadow) !important;
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.12) !important;
+}
+
+.stat-card .card-body {
+  padding: 24px;
+}
+
+.stat-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ===== BINS MAP ===== */
+#map {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid #e9ecef;
+}
+
+/* ===== BIN STATUS BADGES ===== */
+.bin-full { background: #dc3545 !important; }
+.bin-medium { background: #ffc107 !important; }
+.bin-empty { background: #198754 !important; }
+
+/* ===== DATA TABLES ===== */
+.table-custom th {
+  background: #f8f9fa;
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #6c757d;
+  border-top: none;
+}
+
+.table-custom tbody tr {
+  transition: background 0.2s ease;
+}
+
+.table-custom tbody tr:hover {
+  background: rgba(25, 135, 84, 0.04);
+}
+
+/* ===== LOGIN / REGISTER ===== */
+.auth-wrapper {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f1923 0%, #1a2f1a 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.auth-card {
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  padding: 40px;
+  width: 100%;
+  max-width: 460px;
+}
+
+.auth-logo {
+  font-size: 2.5rem;
+  color: var(--primary-green);
+}
+
+/* ===== TOP NAVBAR (Dashboard) ===== */
+.top-navbar {
+  background: #fff;
+  border-bottom: 1px solid #e9ecef;
+  padding: 12px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 999;
+}
+
+/* ===== NOTIFICATION BADGE ===== */
+.notification-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: #dc3545;
+  color: #fff;
+  font-size: 0.65rem;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-notifications-menu {
+  width: min(22rem, calc(100vw - 1.5rem));
+  max-height: min(70vh, 32rem);
+  overflow-y: auto;
+}
+
+.admin-notification-item {
+  border-top: 1px solid #e9ecef;
+  padding: 0.75rem 0;
+}
+
+.admin-notification-item.is-unread {
+  border-left: 3px solid var(--primary-green);
+  padding-left: 0.65rem;
+}
+
+/* Keep keyboard focus visible across links, controls, and custom widgets. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #0d6efd;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ===== PROGRESS BARS ===== */
+.bin-progress .progress {
+  height: 8px;
+  border-radius: 4px;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-100%);
+    width: 260px;
+  }
+
+  .sidebar.mobile-open {
+    transform: translateX(0);
+  }
+
+  .main-content {
+    margin-left: 0;
+  }
+
+  .main-content.expanded {
+    margin-left: 0;
+  }
+
+  .modal-dialog {
+    margin: 0.5rem;
+  }
+
+  #map,
+  #collectorMap,
+  #citizenMap {
+    max-width: 100%;
+  }
+
+  #pageContent {
+    padding: 1rem !important;
+  }
+
+  .hero-section h1 {
+    font-size: 2rem;
+  }
+}
+
+/* ===== ANIMATIONS ===== */
+.fade-in {
+  animation: fadeIn 0.6s ease forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== LOADING SPINNER ===== */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15,25,35,0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+/* ===== COLLECTOR CARD ===== */
+.collector-card {
+  border-radius: 12px;
+  border: none;
+  box-shadow: var(--card-shadow);
+  transition: all 0.3s ease;
+}
+
+.collector-card:hover {
+  transform: translateY(-4px);
+}
+
+/* ===== FORM CONTROLS ===== */
+.form-control:focus, .form-select:focus {
+  border-color: var(--primary-green);
+  box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.25);
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary-green); }
+
+/* Respect users who ask the OS for less motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ===== MULTILINGUAL / i18n ===== */
+
+/* Language-toggle button — rendered by i18n.js into every page */
+.lang-toggle {
+  font-size: 0.75rem;
+  padding: 3px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+}
+
+/* Amharic (Ethiopic) font — only loaded when lang-am is active */
+.lang-am,
+.lang-am .modal,
+.lang-am .toast,
+.lang-am .dropdown-menu {
+  font-family: 'Noto Serif Ethiopic', 'Segoe UI', Tahoma, sans-serif;
+}
+
+/* Slightly larger line height for Ethiopic script readability */
+.lang-am body,
+.lang-am p,
+.lang-am label,
+.lang-am td,
+.lang-am th,
+.lang-am .form-label,
+.lang-am .small,
+.lang-am small {
+  line-height: 1.8;
+}
+
+/* Increase sidebar nav link height for Ethiopic text */
+.lang-am .sidebar-nav .nav-link {
+  line-height: 1.6;
+  min-height: 44px;
+}
+
+/* Ensure the toggle sits neatly in both the landing navbar and dashboard top-bar */
+.navbar-nav .lang-toggle {
+  margin-top: 2px;
+}
+.top-navbar .lang-toggle {
+  margin-left: 8px;
+}
