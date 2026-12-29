@@ -54,7 +54,7 @@ jobs:
         working-directory: backend
         run: |
           DB_CONNECTION=sqlite \
-          DB_DATABASE=database/database.sqlite \
+          DB_DATABASE=':memory:' \
           php artisan test
 
       # TEMP-DIAG (remove after CI diagnosis): re-run phpunit with a JUnit log and
