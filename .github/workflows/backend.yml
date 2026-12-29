@@ -57,6 +57,23 @@ jobs:
           DB_DATABASE=database/database.sqlite \
           php artisan test
 
+      # TEMP-DIAG (remove after CI diagnosis): re-run phpunit with a JUnit log and
+      # emit each failing test as a workflow annotation, because raw logs require auth.
+      - name: Surface failing tests as annotations
+        if: failure()
+        working-directory: backend
+        run: |
+          DB_CONNECTION=sqlite DB_DATABASE=:memory: vendor/bin/phpunit --no-coverage --log-junit test-results.xml || true
+          node -e 'const fs=require("fs");let s="";try{s=fs.readFileSync("test-results.xml","utf8")}catch(e){process.exit(0)};const re=/<testcase[^>]*classname="([^"]+)"[^>]*name="([^"]+)"[^>]*>(?:(?!<\/testcase>).)*?<failure/gs;let m,c=0;while((m=re.exec(s))&&c<20){console.log("::error::"+m[1]+"::"+m[2]);c++;}'
+
+      - name: Upload PHPUnit JUnit artifact
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phpunit-junit
+          path: backend/test-results.xml
+          retention-days: 3
+
       - name: Validate OpenAPI specification
         run: |
           npm install -g @redocly/cli@latest --silent
