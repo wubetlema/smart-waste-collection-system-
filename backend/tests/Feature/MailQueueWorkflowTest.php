@@ -55,8 +55,14 @@ class MailQueueWorkflowTest extends TestCase
         $this->artisan('queue:retry', ['id' => [$failedId]])->assertSuccessful();
         $this->assertDatabaseCount('failed_jobs', 0);
         $this->assertDatabaseCount('jobs', 1);
-        $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--tries' => 3])
-            ->assertSuccessful();
+
+        // A retried job may not be immediately available to the first --once worker tick
+        // (retry availability timing differs between SQLite and MySQL). Drain it
+        // deterministically instead of assuming a single tick picks it up.
+        for ($attempt = 0; $attempt < 3 && DB::table('jobs')->exists(); $attempt++) {
+            $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--tries' => 3, '--backoff' => 0])
+                ->assertSuccessful();
+        }
         $this->assertDatabaseCount('jobs', 0);
         $this->assertDatabaseCount('failed_jobs', 0);
     }

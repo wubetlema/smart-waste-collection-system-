@@ -64,7 +64,7 @@ jobs:
         working-directory: backend
         run: |
           DB_CONNECTION=sqlite DB_DATABASE=':memory:' vendor/bin/phpunit --no-coverage --log-junit test-results.xml || true
-          node -e 'const fs=require("fs");let s="";try{s=fs.readFileSync("test-results.xml","utf8")}catch(e){process.exit(0)};const tags=[...s.matchAll(/<testcase\b([^>]*)>(?:(?!<\/testcase>).)*?<(failure|error)\b([^>]*)>([\s\S]{0,400})/gs)];let c=0;for(const t of tags){const a=t[1];const kind=t[2];const name=(a.match(/\bname="([^"]+)"/)||[])[1]||"?";const cls=(a.match(/\bclassname="([^"]+)"/)||[])[1]||(a.match(/\bclass="([^"]+)"/)||[])[1]||"?";let msg=(t[4]||"").replace(/\s+/g," ").slice(0,240);if(c<20){console.log("::error::"+kind+" "+cls+" :: "+name+" | "+msg);}c++;}if(!c){console.log("::error::junit parsed, zero failure/error testcase entries matched");}'
+          node -e 'const fs=require("fs");let s="";try{s=fs.readFileSync("test-results.xml","utf8")}catch(e){process.exit(0)};const tags=[...s.matchAll(/<testcase\b([^>]*)>(?:(?!<\/testcase>).)*?<(failure|error)\b([^>]*)>([\s\S]{0,400})/gs)];let c=0;for(const t of tags){const a=t[1];const kind=t[2];const name=(a.match(/\bname="([^"]+)"/)||[])[1]||"?";const cls=(a.match(/\bclassname="([^"]+)"/)||[])[1]||(a.match(/\bclass="([^"]+)"/)||[])[1]||"?";let msg=(t[4]||"").replace(/\s+/g," ").slice(0,1000);if(c<20){console.log("::error::"+kind+" "+cls+" :: "+name+" | "+msg);}c++;}if(!c){console.log("::error::junit parsed, zero failure/error testcase entries matched");}'
 
       - name: Upload PHPUnit JUnit artifact
         if: failure()
